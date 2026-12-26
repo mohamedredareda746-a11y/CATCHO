@@ -1,0 +1,162 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight } from "lucide-react";
+import { madShort, variantLabel } from "@/lib/logic";
+import { SkeletonCard } from "@/components/ui/anim";
+import { useApp } from "@/components/AppProvider";
+import { LANGS, type Lang } from "@/lib/i18n";
+
+export function Header() {
+  const { t, lang, setLang, user, api, setUser, cartCount, refreshCart, cartNonce } = useApp();
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartData, setCartData] = useState<any>(null);
+  const [cartBusy, setCartBusy] = useState(false);
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [notifs, setNotifs] = useState<any[]>([]);
+  const [showN, setShowN] = useState(false);
+  const loadN = async () => { try { const d = await api("notifications", {}, "GET"); setNotifs(d.notifications || []); } catch {} };
+  useEffect(() => { if (user) loadN(); }, [user?.id]); // eslint-disable-line
+  const unread = notifs.filter((n) => !n.read).length;
+  const logout = async () => { await api("logout", {}); setUser(null); router.push("/"); };
+  const loadCart = async () => { setCartBusy(true); try { setCartData(await api("cart:get", {}, "GET")); } catch {} setCartBusy(false); };
+  useEffect(() => { if (cartNonce > 0) { setCartOpen(true); void loadCart(); } }, [cartNonce]); // eslint-disable-line
+  useEffect(() => { if (cartOpen) void loadCart(); }, [cartOpen]); // eslint-disable-line
+  const setQty = async (item: any, qty: number) => { try { await api("cart:setQty", { productId: item.productId, variantId: item.variantId, qty }); await loadCart(); await refreshCart(); } catch {} };
+  const rmItem = async (item: any) => { try { await api("cart:remove", { productId: item.productId, variantId: item.variantId }); await loadCart(); await refreshCart(); } catch {} };
+  return (
+    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
+      <div className="bg-pine text-white text-center text-[12px] py-1.5 px-3">{t.demoBanner}</div>
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-2 shrink-0">
+          <span className="grid place-items-center w-10 h-10 rounded-2xl bg-pine text-white font-display font-black text-xl">C<span className="text-gold -ms-1">.</span></span>
+          <span className="leading-none"><span className="font-display font-black text-2xl tracking-tight">Catch</span><span className="block text-[10px] tracking-[0.18em] text-stone-500 uppercase">Tanger · Maroc</span></span>
+        </Link>
+        <form className="flex-1 hidden sm:flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+          <div className="relative flex-1">
+            <Search size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-10 pe-4 py-2.5 text-sm" />
+          </div>
+        </form>
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold">
+          <Link href="/" className="hover:text-pine">{t.home}</Link>
+          <Link href="/shop" className="hover:text-pine">{t.shop}</Link>
+          <Link href="/stores" className="hover:text-pine">{t.stores}</Link>
+          <Link href="/sell" className="hover:text-pine text-clay">{t.sell}</Link>
+        </nav>
+        <div className="flex items-center gap-1 sm:gap-2 ms-auto">
+          <div className="relative hidden md:block">
+            <button className="p-2 rounded-full hover:bg-sand inline-flex items-center gap-1 text-sm font-bold" onClick={() => setShowN(!showN)}><Globe size={18} />{lang.toUpperCase()}</button>
+            {showN && <div className="absolute end-0 top-11 w-36 rounded-xl bg-white shadow-pop border border-line p-1 z-50">{LANGS.map((l) => <button key={l.code} onClick={() => { setLang(l.code as Lang); setShowN(false); }} className="block w-full text-start px-3 py-2 rounded-lg hover:bg-sand text-sm font-semibold">{l.label}</button>)}</div>}
+          </div>
+          {user && (
+            <div className="relative">
+              <button className="p-2 rounded-full hover:bg-sand relative" onClick={async () => { setOpen(false); await loadN(); setShowN(!showN); }}><Bell size={19} />{unread > 0 && <span className="absolute -top-0.5 -end-0.5 bg-clay text-white text-[10px] font-bold rounded-full px-1">{unread}</span>}</button>
+              {showN && <div className="absolute end-0 top-11 w-80 max-w-[90vw] rounded-2xl bg-white shadow-pop border border-line p-3 z-50">
+                <div className="flex justify-between items-center"><b className="text-sm">{t.notifications}</b>{unread > 0 && <button className="text-xs text-pine font-bold" onClick={async () => { await api("notifications:read", {}); loadN(); }}>{t.markRead}</button>}</div>
+                <div className="mt-2 max-h-72 overflow-auto space-y-2">{notifs.length ? notifs.map((n) => <div key={n.id} className={"rounded-xl p-2 text-xs " + (n.read ? "bg-sand/60" : "bg-pine/5 border border-pine/20")}><b>{n.title}</b><p className="text-stone-600 mt-0.5">{n.body}</p></div>) : <p className="text-xs text-stone-400">{t.empty}</p>}</div>
+              </div>}
+            </div>
+          )}
+          <button onClick={() => setCartOpen(true)} aria-label={t.cart} className="p-2 rounded-full hover:bg-sand relative active:scale-95 transition"><ShoppingBag size={20} />{cartCount > 0 && <span key={cartCount} className="animate-badge-pop absolute -top-0.5 -end-0.5 bg-pine text-white text-[10px] font-bold rounded-full px-1.5">{cartCount}</span>}</button>
+          {user ? (
+            <div className="relative">
+              <button onClick={() => setOpen(!open)} className="rounded-full bg-sand px-3 py-2 text-sm font-bold inline-flex items-center gap-1.5 max-w-[150px]"><span className="truncate">{user.name.split(" ")[0]}</span></button>
+              {open && <div className="absolute end-0 top-12 w-56 rounded-2xl bg-white shadow-pop border border-line p-2 z-50 text-sm">
+                <p className="px-3 py-1.5 text-xs text-stone-500">{user.email}{user.role === "admin" ? " · " + (user.adminRole || "Admin") : ""}</p>
+                <Link href="/orders" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-lg hover:bg-sand font-semibold">{t.orders}</Link>
+                <Link href="/account" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-lg hover:bg-sand font-semibold">{t.dashboard}</Link>
+                {user.role === "courier" && <Link href="/courier" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><Bike size={15} />Mes livraisons</Link>}
+                {user.role === "merchant" && <Link href="/merchant" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><LayoutDashboard size={15} />{t.merchantDash}</Link>}
+                {user.role === "admin" && <Link href="/admin" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><ShieldCheck size={15} />{t.adminDash}</Link>}
+                <div className="md:hidden border-t border-line mt-1 pt-1">{LANGS.map((l) => <button key={l.code} onClick={() => setLang(l.code as Lang)} className="block w-full text-start px-3 py-2 rounded-lg hover:bg-sand font-semibold">{l.label}</button>)}</div>
+                <button onClick={logout} className="block w-full text-start px-3 py-2 rounded-lg hover:bg-red-50 text-red-700 font-semibold">{t.logout2}</button>
+              </div>}
+            </div>
+          ) : (
+            <span className="flex gap-2"><Link href="/login" className="hidden sm:inline rounded-full px-3 py-2 text-sm font-bold hover:bg-sand">{t.login}</Link><Link href="/register" className="rounded-full bg-pine text-white px-3 py-2 text-sm font-bold hover:bg-pine2">{t.register}</Link></span>
+          )}
+          <button className="lg:hidden p-2" aria-label={t.shop} onClick={() => router.push("/shop")}><Menu size={20} /></button>
+        </div>
+      </div>
+      <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+        <div className="relative flex-1"><Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-9 pe-3 py-2 text-sm" /></div>
+      </form>
+      {cartOpen && (
+        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t.cart}>
+          <div className="absolute inset-0 bg-ink/40 animate-fade-in" onClick={() => setCartOpen(false)} />
+          <aside className="animate-drawer-in rtl:animate-drawer-in-rtl absolute top-0 bottom-0 end-0 w-full max-w-md bg-white shadow-pop flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b border-line">
+              <b className="font-display text-lg inline-flex items-center gap-2"><ShoppingBag size={18} className="text-pine" /> {t.cart} {cartCount > 0 && <span className="chip bg-pine/10 text-pine">{cartCount}</span>}</b>
+              <button onClick={() => setCartOpen(false)} aria-label="Fermer" className="icon-btn border border-line"><X size={17} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {cartBusy && !cartData && <SkeletonCard />}
+              {cartData && (cartData.items || []).length === 0 && <p className="text-center text-stone-500 py-10 text-sm">{t.emptyCart || t.cart}</p>}
+              {(cartData?.groups || []).map((g: any) => (
+                <div key={g.merchant?.id}>
+                  <p className="text-xs font-bold text-stone-500 mb-1.5">{g.merchant?.name}</p>
+                  <div className="space-y-2">
+                    {g.items.map((it: any, i: number) => (
+                      <div key={i} className="flex gap-2.5 rounded-2xl border border-line p-2.5 items-center">
+                        {it.product?.images?.[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.product.images[0]} alt={it.product.name} className="h-14 w-14 rounded-xl object-cover border border-line" /> : <div className="h-14 w-14 rounded-xl bg-sand grid place-items-center text-xl">🛍️</div>}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm leading-tight line-clamp-1">{it.product?.name}</p>
+                          {it.variant && <p className="text-[11px] text-stone-500">{variantLabel(it.variant)}</p>}
+                          <div className="mt-1 flex items-center gap-2">
+                            <button aria-label="-" onClick={() => void setQty(it, Math.max(0, it.qty - 1))} className="h-6 w-6 rounded-full border border-line grid place-items-center hover:border-pine"><Minus size={12} /></button>
+                            <b className="text-sm min-w-5 text-center">{it.qty}</b>
+                            <button aria-label="+" onClick={() => void setQty(it, it.qty + 1)} className="h-6 w-6 rounded-full border border-line grid place-items-center hover:border-pine"><Plus size={12} /></button>
+                            <button aria-label={t.remove || "Retirer"} onClick={() => void rmItem(it)} className="ms-auto text-red-600 p-1"><Trash2 size={14} /></button>
+                          </div>
+                        </div>
+                        <b className="text-sm text-pine whitespace-nowrap">{madShort(it.unitPriceCents * it.qty)}</b>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {cartData && (cartData.items || []).length > 0 && (
+              <div className="border-t border-line p-4 space-y-2">
+                <div className="flex justify-between font-bold"><span>{t.subtotal || "Sous-total"}</span><span className="text-pine text-lg font-black">{madShort(cartData.totalCents || 0)}</span></div>
+                <p className="text-[11px] text-stone-400">{lang === "ar" ? "رسوم التوصيل تُحسب عند الدفع حسب المدينة." : lang === "en" ? "Delivery fees are calculated at checkout by city." : "Frais de livraison calculés au paiement selon la ville."}</p>
+                <button onClick={() => { setCartOpen(false); router.push("/checkout"); }} className="btn-primary w-full">{t.checkout} <ArrowRight size={16} className="rtl:rotate-180" /></button>
+                <Link href="/cart" onClick={() => setCartOpen(false)} className="btn-ghost w-full">{t.cart}</Link>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </header>
+  );
+}
+export function Footer() {
+  const { t, lang } = useApp();
+  return (
+    <footer className="mt-16 bg-ink text-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+        <div><p className="font-display text-2xl font-black">Catch<span className="text-gold">.</span></p><p className="mt-2 text-sm text-white/70">{t.tagline}</p><p className="mt-1 text-sm text-white/70 italic">{t.mission}</p><p className="mt-3 text-xs text-gold font-bold flex items-center gap-1"><Store size={13} /> Tanger · Africa/Casablanca · MAD</p></div>
+        <div><b>{t.shop}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/shop">{t.shop}</Link></li><li><Link href="/stores">{t.stores}</Link></li><li><Link href="/orders">{t.orders}</Link></li><li><Link href="/cart">{t.cart}</Link></li></ul></div>
+        <div><b>{t.sell}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell">{t.becomeSeller}</Link></li><li><Link href="/merchant">{t.merchantDash}</Link></li><li><Link href="/login">Catch QR</Link></li></ul></div>
+        <div><b>{t.legalInfo}</b><ul className="mt-3 space-y-2 text-sm text-white/70">
+          <li><Link className="hover:text-gold" href="/legal/conditions-generales">{t.termsShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/confidentialite">{t.privacyShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/cookies">{t.cookiesShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/retours-remboursements">{t.returnsShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/livraison-expedition">{t.deliveryShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/paiement">{t.paymentShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/conditions-marchands">{t.merchantTermsShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/reclamations-support">{t.complaintsShort}</Link></li>
+          <li><Link className="hover:text-gold" href="/legal/mentions-legales">{t.legalNoticesShort}</Link></li>
+        </ul></div>
+        <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma (démo)</li><li>+212 6 00 00 00 00 (démo)</li><li>{t.footerNote}</li></ul></div>
+      </div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {lang === "ar" ? "منتجات مقلدة ممنوعة" : "Produits contrefaits interdits / Counterfeit products prohibited"}</div>
+    </footer>
+  );
+}
+export function DemoBannerWide() { const { t } = useApp(); return <div className="rounded-xl bg-gold/15 border border-gold/40 text-yellow-900 text-xs font-semibold px-3 py-2">{t.demoBanner}</div>; }

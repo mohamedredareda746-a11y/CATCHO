@@ -1,0 +1,385 @@
+"use client";
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check } from "lucide-react";
+import { useApp } from "./AppProvider";
+import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
+import { Stars, StarPicker, Field, inputCls } from "./ui";
+import { SmartImage } from "@/components/ui/SmartImage";
+import type { Product } from "@/lib/types";
+import { rememberProduct } from "./RecentlyViewed";
+
+/**
+ * Product hero: gallery (with hover zoom + thumbnails) synced with structured
+ * color/size variant selection, per-variant stock and price, quantity, COD note.
+ * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
+ */
+export function ProductSection({ product, children, galleryFoot, freeAboveDh }: { product: Product; children: React.ReactNode; galleryFoot?: React.ReactNode; freeAboveDh?: number }) {
+  const { t, api, refreshCart, toast, openCart, lang } = useApp();
+  const router = useRouter();
+  const groups = useMemo(() => groupVariants(product), [product]);
+  const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => (product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: product.name }))), [product]);
+  const [colorName, setColorName] = useState<string | undefined>(() => groups.colors.find((c) => c.variants.some((v) => v.active !== false && v.stock > 0))?.name || groups.colors[0]?.name);
+  const [size, setSize] = useState<string | undefined>(undefined);
+  const [variantId, setVariantId] = useState<string>(() => {
+    const scoped = groups.colors.length ? (groups.colors.find((c) => c.name === (groups.colors.find((x) => x.variants.some((v) => v.active !== false && v.stock > 0))?.name || groups.colors[0]?.name))?.variants || []) : product.variants;
+    return (scoped.find((v: any) => v.stock > 0) || scoped[0] || product.variants[0])?.id || "";
+  });
+  const [qty, setQty] = useState(1);
+  const [imgIdx, setImgIdx] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [origin, setOrigin] = useState("50% 50%");
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => { rememberProduct(product); api("product:view", { productId: product.id }).catch(() => {}); }, []); // eslint-disable-line
+
+  const inColor = colorName ? groups.colors.find((c) => c.name === colorName)?.variants || [] : product.variants;
+  const sizesInColor = [...new Set(inColor.map((v: any) => v.size).filter(Boolean))];
+  const variant: any = product.variants.find((v) => v.id === variantId) || inColor.find((v: any) => v.stock > 0) || inColor[0] || product.variants[0];
+  const stock = variant?.stock ?? 0;
+  const purchasable = variant && variant.active !== false && stock > 0;
+  const threshold = product.lowStockThreshold ?? 5;
+
+  const pickColor = (name: string) => {
+    setColorName(name);
+    const vs = groups.colors.find((c) => c.name === name)?.variants || [];
+    const keepSize = size && vs.some((v: any) => v.size === size && v.active !== false && v.stock > 0);
+    const next = keepSize ? vs.find((v: any) => v.size === size) : vs.find((v: any) => v.active !== false && v.stock > 0) || vs[0];
+    if (next) setVariantId(next.id);
+    const gi = gallery.findIndex((g) => g.colorName?.toLowerCase() === name.toLowerCase());
+    if (gi >= 0) setImgIdx(gi);
+    setQty(1);
+  };
+  const pickSize = (s: string) => {
+    setSize(s);
+    const next = inColor.find((v: any) => v.size === s && v.active !== false && v.stock > 0) || inColor.find((v: any) => v.size === s);
+    if (next) { setVariantId(next.id); if (next.image) { const gi = gallery.findIndex((g) => g.url === next.image); if (gi >= 0) setImgIdx(gi); } }
+    setQty(1);
+  };
+  const pickPlain = (id: string) => { setVariantId(id); setQty(1); };
+  const currentImg = gallery[Math.min(imgIdx, Math.max(0, gallery.length - 1))];
+  const onZoomMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+  const add = async (buyNow: boolean) => {
+    try {
+      await api("cart:add", { productId: product.id, variantId: variant?.id, qty });
+      await refreshCart();
+      if (buyNow) { router.push("/checkout"); return; }
+      setAdded(true); setTimeout(() => setAdded(false), 1800);
+      toast("✓ " + product.name + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : "") + " — " + t.addToCart, "ok");
+      openCart();
+    } catch (e: any) { toast(e.message, "err"); }
+  };
+  const price = variantPrice(product, variant?.id);
+  const compare = product.compareAtCents ? product.compareAtCents + (variant?.priceDeltaCents || 0) : undefined;
+  const off = compare && compare > price ? Math.round((1 - price / compare) * 100) : 0;
+
+  return (
+    <div className="mt-5 grid lg:grid-cols-2 gap-8 items-start">
+      <div>
+        <div className="relative rounded-[2rem] overflow-hidden bg-white border border-line shadow-card aspect-[4/3] group"
+          onMouseMove={onZoomMove} onMouseEnter={() => setZoom(true)} onMouseLeave={() => setZoom(false)}>
+          {currentImg ? (
+            <div className="h-full w-full transition-transform duration-300 ease-out" style={{ transform: zoom ? "scale(1.7)" : "scale(1)", transformOrigin: origin }}>
+              <SmartImage src={currentImg.url} alt={currentImg.alt || product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            </div>
+          ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
+          {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card">-{off}%</span>}
+          {gallery.length > 1 && <>
+            <button aria-label={lang === "ar" ? "السابق" : lang === "en" ? "Previous image" : "Image précédente"} onClick={() => setImgIdx((imgIdx - 1 + gallery.length) % gallery.length)} className="absolute top-1/2 -translate-y-1/2 start-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition"><ChevronLeft size={18} className="rtl:rotate-180" /></button>
+            <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={() => setImgIdx((imgIdx + 1) % gallery.length)} className="absolute top-1/2 -translate-y-1/2 end-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition"><ChevronRight size={18} className="rtl:rotate-180" /></button>
+          </>}
+        </div>
+        {gallery.length > 1 && (
+          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
+            {gallery.map((g, i) => (
+              <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
+                <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="80px" className="object-cover" />
+                {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {galleryFoot}
+      </div>
+
+      <div>
+        {children}
+        {groups.colors.length > 0 && (
+          <div className="mt-5">
+            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">{(t as any).color || "Couleur"} : <span className="text-ink normal-case">{colorName}</span></p>
+            <div className="flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={(t as any).color || "Couleur"}>
+              {groups.colors.map((c) => {
+                const available = c.variants.some((v: any) => v.active !== false && v.stock > 0);
+                const active = c.name === colorName;
+                return (
+                  <button key={c.name} role="radio" aria-checked={active} aria-label={c.name} onClick={() => pickColor(c.name)} title={c.name}
+                    className={"relative h-10 w-10 rounded-full border-2 shadow-inner transition active:scale-90 " + (active ? "border-pine ring-2 ring-pine/30 scale-105" : "border-stone-300/70 hover:border-pine/60") + (available ? "" : " opacity-45")}
+                    style={{ backgroundColor: c.hex || "#ddd" }}>
+                    {active && <Check size={16} className="absolute inset-0 m-auto" style={{ color: ["#FFFFFF", "#E9C46A", "#D6C7A8", "#C0C4CC"].includes((c.hex || "").toUpperCase()) ? "#14201C" : "#fff" }} />}
+                    {!available && <span className="absolute inset-0 grid place-items-center text-[9px] font-black text-red-600 bg-white/50 rounded-full">✕</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {sizesInColor.length > 0 && (
+          <div className="mt-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">{(t as any).size || "Taille"}{variant?.size ? <> : <span className="text-ink normal-case">{variant.size}</span></> : ""}</p>
+            <div className="flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={(t as any).size || "Taille"}>
+              {sizesInColor.map((s) => {
+                const vs = inColor.filter((v: any) => v.size === s);
+                const avail = vs.some((v: any) => v.active !== false && v.stock > 0);
+                const active = variant?.size === s;
+                return <button key={s} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickSize(s)}
+                  className={"min-w-11 px-3 py-2 rounded-xl border text-sm font-bold transition active:scale-95 " + (active ? "bg-pine text-white border-pine shadow-card" : "bg-white border-line hover:border-pine/50") + (avail ? "" : " opacity-40 line-through cursor-not-allowed")}>{s}</button>;
+              })}
+            </div>
+          </div>
+        )}
+        {groups.colors.length === 0 && sizesInColor.length === 0 && product.variants.length > 1 && (
+          <div className="mt-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">{groups.plain.length === product.variants.length ? "" : ""}</p>
+            <div className="flex flex-wrap gap-2 mt-1.5" role="radiogroup" aria-label="Variante">
+              {product.variants.map((v) => {
+                const avail = v.active !== false && v.stock > 0; const active = variant?.id === v.id;
+                return <button key={v.id} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickPlain(v.id)}
+                  className={"rounded-full px-3.5 py-2 text-sm font-bold border transition active:scale-95 " + (active ? "bg-pine text-white border-pine shadow-card" : "border-line bg-white hover:border-pine/50") + (avail ? "" : " opacity-40 line-through")}>{variantLabel(v)}{v.priceDeltaCents ? " (+" + madShort(v.priceDeltaCents) + ")" : ""}</button>;
+              })}
+            </div>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className={"chip " + (variant?.active === false ? "bg-red-100 text-red-700" : stock === 0 ? "bg-red-100 text-red-700" : stock <= threshold ? "bg-clay/15 text-clay" : "bg-pine/10 text-pine")}>
+            {variant?.active === false ? (lang === "ar" ? "غير متاح" : lang === "en" ? "Unavailable" : "Indisponible") : stock === 0 ? t.outOfStock : stock <= threshold ? `${lang === "ar" ? "بقي" : lang === "en" ? "Only" : "Plus que"} ${stock} — ${t.lowStock}` : t.inStock}
+          </span>
+          <div className="inline-flex items-center rounded-full border border-line bg-white" aria-label={t.quantity}>
+            <button aria-label="-" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+            <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
+            <button aria-label="+" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
+          </div>
+          <span className="text-[11px] text-stone-400">SKU {variant?.sku || product.sku}</span>
+        </div>
+        <p className="mt-3 flex flex-wrap items-baseline gap-2">
+          <span className="text-3xl font-black text-pine">{madShort(price)}</span>
+          {compare && compare > price && <><span className="text-lg text-stone-400 line-through font-semibold">{madShort(compare)}</span><span className="chip bg-clay text-white">-{off}%</span></>}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+          <span className="chip bg-gold/20 text-yellow-900 border border-gold/50"><Banknote size={13} /> {t.cod}</span>
+          {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} MAD</span>}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button disabled={!purchasable} onClick={() => void add(false)} className="btn-primary px-6 py-3 text-base">
+            {added ? <><Check size={18} className="animate-check-pop" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
+          </button>
+          <button disabled={!purchasable} onClick={() => void add(true)} className="btn-gold px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Backwards-compatible alias (older imports). */
+export function ProductActions({ product }: { product: Product }) {
+  return <ProductSection product={product}>{null}</ProductSection>;
+}
+
+export function QandA({ productId, questions }: { productId: string; questions: any[] }) {
+  const { t, api, user } = useApp();
+  const [name, setName] = useState(user?.name || "");
+  const [question, setQuestion] = useState("");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => { try { await api("askQuestion", { productId, name, question }); setDone(true); setQuestion(""); } catch (e: any) { setError(e.message); } };
+  return (
+    <div>
+      {questions.length ? questions.map((qv: any) => (
+        <div key={qv.id} className="rounded-2xl bg-white border border-line p-4 mb-3">
+          <p className="font-bold text-sm flex gap-2 items-center"><MessageCircleQuestion size={15} className="text-pine" /> {qv.question}</p>
+          <p className="text-xs text-stone-400 mt-1">{qv.name} · {new Date(qv.createdAt).toLocaleDateString()}</p>
+          {qv.answer ? <p className="mt-2 text-sm bg-sand rounded-xl p-3"><b>{t.answer}:</b> {qv.answer}</p> : <p className="text-xs text-stone-400 mt-1">…</p>}
+        </div>
+      )) : <p className="text-sm text-stone-500">—</p>}
+      <div className="rounded-2xl bg-white border border-line p-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto] items-end">
+        <Field label={t.name}><input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} /></Field>
+        <Field label={t.askQuestion}><input value={question} onChange={(e) => setQuestion(e.target.value)} className={inputCls} placeholder="…" /></Field>
+        <button onClick={submit} className="btn-primary btn-sm">{t.askQuestion}</button>
+      </div>
+      {done && <p className="mt-2 text-sm text-pine font-bold">✓</p>}{error && <p className="mt-2 text-sm text-red-600 font-bold">{error}</p>}
+    </div>
+  );
+}
+
+export function ReportButton({ targetType, targetId, label }: { targetType: string; targetId: string; label: string }) {
+  const { t, api } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("Produit suspect / contrefait possible");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  if (done) return <p className="text-xs text-pine font-bold">✓ Signalement envoyé</p>;
+  return (
+    <div>
+      <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-600"><Flag size={13} /> {label}</button>
+      {open && <div className="mt-2 rounded-2xl bg-white border border-line shadow-card p-3 grid gap-2 max-w-sm animate-fade-up">
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} aria-label="Motif du signalement">
+          <option>Produit suspect / contrefait possible</option><option>Marchand suspect</option><option>Description trompeuse</option><option>Avis inapproprié</option><option>Autre</option>
+        </select>
+        <button className="btn-danger w-full" onClick={async () => { try { await api("report", { targetType, targetId, reason }); setDone(true); } catch (e: any) { setError(e.message); } }}>{t.report}</button>
+        {error && <p className="text-xs text-red-600">{error}</p>}
+      </div>}
+    </div>
+  );
+}
+export { Stars };
+
+/** Reviews section: distribution bars, verified-purchase badges, merchant
+ *  responses, photo reviews, report links. Data is server-passed (visible only). */
+export function ProductReviews({ product, reviews }: { product: Product; reviews: any[] }) {
+  const { t, lang } = useApp();
+  const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => r.rating === s).length }));
+  const total = reviews.length;
+  const avg = total ? reviews.reduce((a, r) => a + r.rating, 0) / total : 0;
+  return (
+    <div>
+      {total > 0 ? (
+        <div className="rounded-2xl bg-white border border-line p-4 flex flex-wrap gap-5 items-center">
+          <div className="text-center">
+            <p className="text-4xl font-black text-pine">{avg.toFixed(1)}</p>
+            <Stars avg={avg} count={total} />
+            <p className="text-[11px] text-stone-400 mt-0.5">{total} {t.reviewsTitle}</p>
+          </div>
+          <div className="flex-1 min-w-52 space-y-1" aria-hidden="true">
+            {dist.map((d) => (
+              <div key={d.s} className="flex items-center gap-2 text-[11px] font-bold text-stone-500">
+                <span className="w-6">{d.s} ★</span>
+                <div className="flex-1 h-2 rounded-full bg-sand overflow-hidden"><div className="h-full bg-gold rounded-full transition-all duration-500" style={{ width: (total ? (d.n / total) * 100 : 0) + "%" }} /></div>
+                <span className="w-6 text-end">{d.n}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-stone-400 max-w-56">{t.ratingsFromOrders}</p>
+        </div>
+      ) : null}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {reviews.map((r) => (
+          <article key={r.id} className="rounded-2xl bg-white border border-line p-4 card-hover">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Stars avg={r.rating} count={1} />
+              {r.verifiedPurchase && <span className="chip bg-pine/10 text-pine border border-pine/20">✓ {t.verifiedPurchase}</span>}
+              {r.variantName && <span className="chip bg-sand text-stone-600">{r.variantName}</span>}
+            </div>
+            <p className="text-sm mt-1.5 leading-relaxed">{r.comment}</p>
+            {!!r.images?.length && (
+              <div className="mt-2 flex gap-1.5">
+                {r.images.map((src: string, i: number) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={src} alt={(lang === "ar" ? "صورة الزبون" : lang === "en" ? "Customer photo" : "Photo client") + " " + (i + 1)} loading="lazy" className="h-16 w-16 rounded-lg object-cover border border-line" />
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-stone-400 mt-2">{r.name} · {new Date(r.createdAt).toLocaleDateString(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-MA")}</p>
+            {r.merchantResponse && (
+              <div className="mt-2 rounded-xl bg-sand/70 border border-line p-3 text-sm">
+                <b className="text-xs text-pine">{t.merchantResponse} — {r.merchantResponse.byName}</b>
+                <p className="mt-0.5">{r.merchantResponse.body}</p>
+              </div>
+            )}
+            <div className="mt-2"><ReportButton targetType="review" targetId={r.id} label={t.report} /></div>
+          </article>
+        ))}
+      </div>
+      {!total && <p className="mt-2 rounded-2xl bg-white border border-line p-4 text-sm text-stone-500">{t.leaveReviewAfterDelivery}</p>}
+    </div>
+  );
+}
+
+/** Write a review: only for delivered orders the signed-in user owns, one per
+ *  order+product (enforced server-side). Optional photo upload. */
+export function WriteReview({ product }: { product: Product }) {
+  const { t, api, user, toast, lang } = useApp();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [orders, setOrders] = useState<any[] | null>(null);
+  const [orderId, setOrderId] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [images, setImages] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const load = async () => {
+    setOpen(true); setMsg("");
+    try {
+      const d = await api("orders:mine", {}, "GET");
+      const list = (d.orders || []).filter((o: any) => o.status === "delivered" && (o.items || []).some((i: any) => i.productId === product.id));
+      setOrders(list); if (list[0]) setOrderId(list[0].id);
+    } catch (e: any) { setMsg(e.message); setOrders([]); }
+  };
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    for (const f of Array.from(files).slice(0, 4 - images.length)) {
+      try {
+        const fd = new FormData(); fd.append("file", f);
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Upload impossible.");
+        setImages((prev) => [...prev, d.url].slice(0, 4));
+      } catch (e: any) { toast(e.message, "err"); }
+    }
+  };
+  const submit = async () => {
+    if (!orderId) { setMsg("—"); return; }
+    setBusy(true);
+    try {
+      await api("orders:review", { orderId, productId: product.id, rating, comment, images });
+      toast("✓ Merci !", "ok"); setOpen(false); router.refresh();
+    } catch (e: any) { setMsg(e.message); }
+    setBusy(false);
+  };
+  if (!user) return null;
+  if (!open) return <button onClick={() => void load()} className="btn-dark btn-sm mt-2">{t.writeReview}</button>;
+  return (
+    <div className="mt-3 rounded-2xl bg-white border border-line shadow-card p-4 space-y-3 animate-fade-up">
+      {orders === null ? <p className="text-sm text-stone-500">…</p>
+        : orders.length === 0 ? <p className="text-sm text-stone-500">{t.leaveReviewAfterDelivery}</p>
+        : (
+          <>
+            <Field label={t.orders}>
+              <select value={orderId} onChange={(e) => setOrderId(e.target.value)} className={inputCls}>
+                {orders.map((o: any) => <option key={o.id} value={o.id}>{o.number || o.id} · {new Date(o.createdAt).toLocaleDateString()}</option>)}
+              </select>
+            </Field>
+            <div>
+              <p className="text-xs font-bold mb-1">{t.yourRating}</p>
+              <StarPicker value={rating} onChange={setRating} />
+            </div>
+            <Field label={t.writeReview}>
+              <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={1000} className={inputCls} />
+            </Field>
+            <div>
+              <label className="text-xs font-bold block mb-1">{ lang === "ar" ? "صور (اختياري)" : lang === "en" ? "Photos (optional)" : "Photos (optionnel)"}</label>
+              <div className="flex flex-wrap gap-1.5 items-center">
+                {images.map((u, i) => (
+                  <span key={i} className="relative inline-block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={u} alt="" className="h-14 w-14 rounded-lg object-cover border border-line" />
+                    <button aria-label="×" onClick={() => setImages(images.filter((_, j) => j !== i))} className="absolute -top-1.5 -end-1.5 h-5 w-5 rounded-full bg-red-600 text-white text-[11px] font-black leading-none">×</button>
+                  </span>
+                ))}
+                {images.length < 4 && <input type="file" accept="image/*" multiple aria-label="Photo" onChange={(e) => void upload(e.target.files)} className="text-xs" />}
+              </div>
+            </div>
+            {msg && <p className="text-sm font-semibold text-red-600">{msg}</p>}
+            <div className="flex gap-2">
+              <button disabled={busy} onClick={() => void submit()} className="btn-primary btn-sm">{t.writeReview}</button>
+              <button onClick={() => setOpen(false)} className="btn-ghost btn-sm">{t.cancel}</button>
+            </div>
+          </>
+        )}
+    </div>
+  );
+}

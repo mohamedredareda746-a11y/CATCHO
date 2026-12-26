@@ -1,0 +1,63 @@
+"use client";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { DICTS, type Dict, type Lang, isLang } from "@/lib/i18n";
+
+export interface PubUser { id: string; name: string; email: string; phone?: string; city?: string; role: string; adminRole?: string; permissions?: string[]; merchantId?: string; status: string; }
+interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: Dict; user: PubUser | null; setUser: (u: PubUser | null) => void; cartCount: number; refreshCart: () => Promise<void>; refreshUser: () => Promise<void>; api: (action: string, body?: any, method?: string) => Promise<any>; toast: (msg: string, kind?: "ok" | "err") => void; openCart: () => void; cartNonce: number; }
+const C = createContext<Ctx>(null as any);
+export const useApp = () => useContext(C);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("fr");
+  const [user, setUser] = useState<PubUser | null>(null);
+  const [cartCount, setCartCount] = useState(0);
+  const [toasts, setToasts] = useState<{ id: number; msg: string; kind: "ok" | "err" }[]>([]);
+  const [cartNonce, setCartNonce] = useState(0);
+  const toast = useCallback((msg: string, kind: "ok" | "err" = "ok") => {
+    const id = Date.now() + Math.random();
+    setToasts((arr) => [...arr.slice(-2), { id, msg, kind }]);
+    setTimeout(() => setToasts((arr) => arr.filter((x) => x.id !== id)), 3400);
+  }, []);
+  const openCart = useCallback(() => setCartNonce((n) => n + 1), []);
+
+  const api = useCallback(async (action: string, body: any = {}, method = "POST") => {
+    const res = method === "GET"
+      ? await fetch("/api?action=" + encodeURIComponent(action) + "&" + new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v ?? "")])).toString())
+      : await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Erreur réseau");
+    return data;
+  }, []);
+
+  const refreshCart = useCallback(async () => {
+    try { const d = await api("cart:get", {}, "GET"); setCartCount((d.items || []).reduce((s: number, i: any) => s + i.qty, 0)); } catch {}
+  }, [api]);
+  const refreshUser = useCallback(async () => {
+    try { const d = await api("me", {}, "GET"); setUser(d.user); } catch {}
+  }, [api]);
+
+  useEffect(() => {
+    const saved = isLang(localStorage.getItem("catch_lang"));
+    setLangState(saved);
+    document.documentElement.lang = saved;
+    document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
+    refreshUser(); refreshCart();
+  }, [refreshCart, refreshUser]);
+
+  const setLang = (l: Lang) => {
+    setLangState(l); localStorage.setItem("catch_lang", l);
+    document.cookie = "catch_lang=" + l + "; path=/; max-age=31536000";
+    document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  };
+
+  return (
+    <C.Provider value={{ lang, setLang, t: DICTS[lang], user, setUser, cartCount, refreshCart, refreshUser, api, toast, openCart, cartNonce }}>
+      {children}
+      <div className="fixed bottom-4 inset-x-0 z-[90] flex flex-col items-center gap-2 pointer-events-none px-4" aria-live="polite">
+        {toasts.map((x) => (
+          <p key={x.id} className={"animate-toast-in pointer-events-auto max-w-md w-auto rounded-full px-4 py-2.5 text-sm font-bold shadow-pop border " + (x.kind === "ok" ? "bg-pine text-white border-pine" : "bg-red-600 text-white border-red-700")}>{x.msg}</p>
+        ))}
+      </div>
+    </C.Provider>
+  );
+}
