@@ -2,7 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, ShieldCheck, Star, MapPin } from "lucide-react";
+import { ShoppingBag, ShieldCheck, Star, MapPin, BadgeCheck } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, productStock, sellerTypeLabel } from "@/lib/logic";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -27,7 +27,7 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
   if (!count) return <span className="text-xs text-stone-400">—</span>;
   return <span className="inline-flex items-center gap-0.5 text-gold text-xs font-bold"><Star size={13} fill="currentColor" />{avg.toFixed(1)}<span className="text-stone-400 font-normal">({count})</span></span>;
 }
-export function ProductCard({ product, merchant, sponsored }: { product: Product; merchant?: Merchant | null; sponsored?: boolean }) {
+export function ProductCard({ product, merchant, sponsored, compact }: { product: Product; merchant?: Merchant | null; sponsored?: boolean; compact?: boolean }) {
   const { t, api, refreshCart, lang, toast } = useApp();
   const router = useRouter();
   const [msg, setMsg] = React.useState("");
@@ -54,17 +54,21 @@ export function ProductCard({ product, merchant, sponsored }: { product: Product
         {stock > 0 && stock <= 5 && <span className="absolute bottom-2 start-2 rounded-full bg-red-600 text-white text-[11px] font-bold px-2 py-1">{t.lowStock} · {stock}</span>}
       </div>
       <div className="p-3 sm:p-4">
-        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{product.name}</p>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <Stars avg={avg} count={product.ratingCount} />
-          <span className="text-[11px] text-stone-500 truncate">{sellerTypeLabel(merchant?.type || "physical_store", lang)}</span>
-        </div>
+        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{product.name}{compact && merchant?.verificationStatus === "verified" && <BadgeCheck size={14} className="inline-block ms-1 -mt-0.5 text-pine" aria-label={t.verifiedSeller} />}</p>
+        {compact ? (
+          <div className="mt-1"><Stars avg={avg} count={product.ratingCount} /></div>
+        ) : (
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <Stars avg={avg} count={product.ratingCount} />
+            <span className="text-[11px] text-stone-500 truncate">{sellerTypeLabel(merchant?.type || "physical_store", lang)}</span>
+          </div>
+        )}
         {colorDots.length > 0 && (
           <div className="mt-1.5 flex items-center gap-1" aria-hidden="true">
             {colorDots.map((hex, i) => <span key={i} className="h-3.5 w-3.5 rounded-full border border-stone-300/70 shadow-inner" style={{ backgroundColor: hex }} />)}
           </div>
         )}
-        {merchant && <div className="mt-1.5"><VerifiedBadge merchant={merchant} /></div>}
+        {!compact && merchant && <div className="mt-1.5"><VerifiedBadge merchant={merchant} /></div>}
         <div className="mt-2 flex items-end justify-between gap-2">
           <div>
             <span className="text-lg font-extrabold text-pine">{madShort(product.priceCents)}</span>

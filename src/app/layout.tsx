@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="theme-color" content="#0E5A46" />
       </head>
       <body>
-        <AppProvider>
+        <AppProvider initialLang={lang === "ar" || lang === "en" ? lang : "fr"}>
           <ScrollProgress />
           <CursorFX />
           <ToastProvider>

@@ -15,7 +15,7 @@ export function RecentlyViewed({ merchants }: { merchants: Record<string, Mercha
     <section className="mt-12">
       <h2 className="font-display text-2xl sm:text-3xl font-black">{t.recentlyViewed}</h2>
       <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {items.slice(0, 4).map((p: any) => <ProductCard key={p.id} product={p} merchant={merchants[p.merchantId]} />)}
+        {items.slice(0, 4).map((p: any) => <ProductCard key={p.id} product={p} merchant={merchants[p.merchantId]} compact />)}
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ const securityHeaders = [
 ];
 const nextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

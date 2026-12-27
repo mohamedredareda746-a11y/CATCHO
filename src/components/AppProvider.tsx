@@ -7,8 +7,11 @@ interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: Dict; user: PubUser |
 const C = createContext<Ctx>(null as any);
 export const useApp = () => useContext(C);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("fr");
+export function AppProvider({ children, initialLang }: { children: React.ReactNode; initialLang?: Lang }) {
+  // SSR passes the catch_lang cookie language so server HTML and the first
+  // client render ALWAYS agree (previously localStorage-only init caused
+  // mixed FR/EN pages after hydration).
+  const [lang, setLangState] = useState<Lang>(initialLang ?? "fr");
   const [user, setUser] = useState<PubUser | null>(null);
   const [cartCount, setCartCount] = useState(0);
   const [toasts, setToasts] = useState<{ id: number; msg: string; kind: "ok" | "err" }[]>([]);
@@ -37,12 +40,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [api]);
 
   useEffect(() => {
-    const saved = isLang(localStorage.getItem("catch_lang"));
-    setLangState(saved);
-    document.documentElement.lang = saved;
-    document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
+    // Cookie (set by setLang / SSR) is authoritative. localStorage is only a
+    // legacy fallback when no cookie exists yet — then persist it as cookie.
+    const cookieLang = document.cookie.match(/(?:^|;\s*)catch_lang=(fr|en|ar)\b/)?.[1];
+    if (!cookieLang) {
+      const saved = isLang(localStorage.getItem("catch_lang"));
+      setLangState(saved);
+      document.cookie = "catch_lang=" + saved + "; path=/; max-age=31536000";
+    }
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     refreshUser(); refreshCart();
-  }, [refreshCart, refreshUser]);
+  }, [refreshCart, refreshUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setLang = (l: Lang) => {
     setLangState(l); localStorage.setItem("catch_lang", l);
