@@ -1,9 +1,9 @@
 import { loadDB, mutate, hashPassword, verifyPassword, dummyVerify } from "./db";
 import { slugFromName, uniqueSlug, normalizeTerms } from "./logic";
-import { uid, slugify, productStock, hasPerm, ADMIN_ROLE_PERMS, ADMIN_PERMISSIONS, merchantPermsFor, MERCHANT_PERMISSIONS, findDuplicateSku, deriveParentStatus, computeReturnRefundCents, canDeliveryTransition, codOutstandingCents, deliveryOtp, adminEffectivePerms, canManageAdmin, canGrantAdminRole, canGrantPermissions, isLastActiveBoss, campaignCodeFromName, merchantEntitlements, hasEntitlement, ENTITLEMENT_CATALOG, planById } from "./logic";
+import { uid, slugify, productStock, hasPerm, ADMIN_ROLE_PERMS, ADMIN_PERMISSIONS, merchantPermsFor, MERCHANT_PERMISSIONS, findDuplicateSku, deriveParentStatus, computeReturnRefundCents, canDeliveryTransition, codOutstandingCents, deliveryOtp, adminEffectivePerms, canManageAdmin, canGrantAdminRole, canGrantPermissions, isLastActiveBoss, campaignCodeFromName, merchantEntitlements, hasEntitlement, ENTITLEMENT_CATALOG, planById, applyRealSignals } from "./logic";
 import { createHash } from "crypto";
 import { audit, notify, getOrCreateCart, cartEnriched, checkout, restock, merchantOwnerId, applyStockDelta, restockItems, adjustSettlementForRefund, completeDelivery } from "./actions";
-import { paymentProviderStatus } from "./payments";
+import { paymentProviderStatus, ONLINE_PAYMENT_CONFIGURED } from "./payments";
 import { startSession, publicUser, appUserFromSupabase } from "./auth";
 import { isSupabaseConfigured } from "./supabase/client";
 import { createServerClientInstance } from "./supabase/server";
@@ -159,11 +159,25 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
       if (r.error || !r.parent) return err(r.error || "Échec de la commande.");
       return ok({ parent: parentView(loadDB(), r.parent), orders: r.orders, deduplicated: !!r.deduplicated }, r.deduplicated ? 200 : 201);
     }
+    case "site:settings": {
+      // Public, read-only checkout settings. Delivery pricing is read from the
+      // admin settings (AUD-07 — no hardcoded threshold in the UI) and online
+      // payment is only advertised when a REAL gateway adapter is configured
+      // (AUD-04 — the server rejects `paymentMethod=online` regardless).
+      return ok({
+        freeDeliveryAboveCents: parseInt(db.settings.freeDeliveryAboveCents || "0") || 0,
+        deliveryFeeTangierCents: parseInt(db.settings.deliveryFeeTangierCents || "0") || 0,
+        deliveryFeeOtherCents: parseInt(db.settings.deliveryFeeOtherCents || "0") || 0,
+        currency: db.settings.currency || "MAD",
+        onlinePaymentConfigured: ONLINE_PAYMENT_CONFIGURED(),
+      });
+    }
     case "site:footer": {
       // Public, read-only navigation data for the header side drawer + footer:
       // real departments (with live product counts) and popular products.
       const verifiedActive = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
-      const prods = db.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId));
+      // AUD-02: popularity comes from real orders / view events / reviews only.
+      const prods = applyRealSignals(db.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId)), db);
       const countOf = (cid: string) => prods.filter((x) => x.categoryId === cid).length;
       const imgOf = (x: any) => x.gallery?.[0]?.url || x.images?.[0] || undefined;
       const categories = db.categories.filter((c) => !c.parentId && c.active !== false).map((c) => {
@@ -324,7 +338,8 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
       const m = myMerchant(db, u); if (!m) return err("Aucune boutique liée à ce compte.", 403);
       const perms = merchantPermsFor(u, m.ownerUserId === u!.id);
       const orders = db.orders.filter((o) => o.merchantId === m.id);
-      const products = db.products.filter((p) => p.merchantId === m.id);
+      // AUD-02: merchant "sales"/"best sellers" are derived from real orders.
+      const products = applyRealSignals(db.products.filter((p) => p.merchantId === m.id), db);
       return ok({
         merchant: m, orders, products, perms, isOwner: m.ownerUserId === u!.id,
         members: db.users.filter((x) => x.merchantId === m.id).map((x) => ({ id: x.id, name: x.name, email: x.email, merchantRole: x.merchantRole || (x.id === m.ownerUserId ? "owner" : "staff"), merchantPermissions: x.merchantPermissions || [], isOwner: x.id === m.ownerUserId })),
@@ -336,7 +351,7 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
           pendingReturns: db.returns.filter((r) => r.merchantId === m.id && r.status === "requested").length,
           total: orders.length,
           lowStock: products.filter((p) => productStock(p) <= parseInt(db.settings.lowStockThreshold || "5") && p.status === "active"),
-          bestSellers: [...products].sort((a, b) => b.salesCount - a.salesCount).slice(0, 5),
+          bestSellers: [...products].filter((p) => p.salesCount > 0).sort((a, b) => b.salesCount - a.salesCount || a.name.localeCompare(b.name)).slice(0, 5),
         },
         couriers: db.couriers.filter((c) => c.active),
         categories: db.categories,

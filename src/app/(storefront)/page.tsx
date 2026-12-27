@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
 import { catalog, catName, ratingOf } from "@/lib/server";
-import { sellerTypeLabel } from "@/lib/logic";
+import { sellerTypeLabel, bestSellerList } from "@/lib/logic";
 import { DICTS } from "@/lib/i18n";
 import { ProductCard } from "@/components/ui";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
@@ -12,7 +12,7 @@ import { Reveal, Stagger } from "@/components/ui/anim";
 export const dynamic = "force-dynamic";
 
 type Tile = { label: string; img?: string; href: string; fallback: string };
-type Card = { title: string; href: string; tiles: Tile[]; big?: boolean };
+type Card = { title: string; href: string; tiles: Tile[]; big?: boolean; empty?: string };
 
 export default function Home() {
   const cityCookie = cookies().get("catch_city")?.value;
@@ -20,7 +20,11 @@ export default function Home() {
   const { db, merchants, products, ranked, lang } = catalog();
   const t = DICTS[lang];
 
+  // AUD-02: sales/views/ratings on `products` are real signals only (orders,
+  // product-view events, published reviews). Best sellers = products with at
+  // least one real sale; ratings = products with at least one real review.
   const byPopularity = [...products].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views));
+  const bestSellers = bestSellerList(products);
   const newestAll = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   const ratedList = products.filter((p) => ratingOf(p) > 0).sort((a, b) => ratingOf(b) - ratingOf(a));
   const stores = db.merchants
@@ -99,6 +103,10 @@ export default function Home() {
     }
     return u ? { label: short(m.name.replace(/^Demo\s—\s/, "")), img: u, href: "/store/" + m.slug, fallback: STORE_FALLBACK } : undefined;
   };
+  // Tiles for cards that must only ever show REAL signal-holders (best sellers,
+  // rated products): no generic padding, and a clean empty state when none.
+  const signalTiles = (list: any[], target = 2): Tile[] =>
+    list.slice(0, target).map((p) => ({ label: short(p.name), img: imgOf(p), href: "/product/" + (p.slug || p.id), fallback: fbForCat(p.categoryId) }));
   const mk = (title: string, href: string, list: any[], target = 2): Card | null => {
     const tiles: Tile[] = [];
     fill(tiles, list, target);
@@ -161,16 +169,23 @@ export default function Home() {
     return merchCard(city, "/shop?city=" + encodeURIComponent(city), ms, byPopularity.filter((p) => ms.some((m) => m.id === p.merchantId)));
   });
 
+  const bestSellerCard: Card = bestSellers.length
+    ? { title: t.bestSellers, href: "/shop?sort=best", tiles: signalTiles(bestSellers) }
+    : { title: t.bestSellers, href: "/shop?sort=best", tiles: [], empty: t.noSalesYet };
+  const bestRatedCard: Card = ratedList.length
+    ? { title: t.bestRated, href: "/shop?rating=4", tiles: signalTiles(ratedList) }
+    : { title: t.bestRated, href: "/shop?rating=4", tiles: [], empty: t.noReviewsYet };
+  const topRatedList = ratedList.filter((p) => ratingOf(p) >= 4.5);
   const globalCards: (Card | null)[] = [
-    mk(t.bestSellers, "/shop?sort=best", byPopularity),
+    bestSellerCard,
     mk(dealLabel, "/shop?max=" + dealMax, dealList),
     mk(t.newArrivals, "/shop?sort=newest", newestAll),
-    mk(t.bestRated, "/shop?rating=4", ratedList),
+    bestRatedCard,
     mk(t.recommended, "/shop", ranked),
     mk(`${b1}–${b2} ${t.currency}`, `/shop?min=${b1}&max=${b2}`, inBand(b1, b2)),
     mk(`${b2}–${b3} ${t.currency}`, `/shop?min=${b2}&max=${b3}`, inBand(b2, b3)),
     mk(`${b3}+ ${t.currency}`, `/shop?min=${b3}`, inBand(b3)),
-    mk("★ 4.5+", "/shop?rating=4.5", ratedList.filter((p) => ratingOf(p) >= 4.5)),
+    ...(topRatedList.length ? [{ title: "★ 4.5+", href: "/shop?rating=4.5", tiles: signalTiles(topRatedList) }] : []),
     ...typeCards,
     ...cityCards,
     merchCard(t.localStores, "/stores", stores),
@@ -183,8 +198,10 @@ export default function Home() {
   for (const p of rail) { usedProd.add(p.id); take(imgOf(p)); }
 
   // ---- per-category themes ----
-  const perCatBest: (Card | null)[] = topCats.map((c) =>
-    mk(`${t.bestSellers} · ${cn(c.id)}`, "/shop?category=" + c.id + "&sort=best", scopeProducts(c.id)));
+  const perCatBest: (Card | null)[] = topCats.map((c) => {
+    const inCat = bestSellerList(scopeProducts(c.id));
+    return inCat.length ? { title: `${t.bestSellers} · ${cn(c.id)}`, href: "/shop?category=" + c.id + "&sort=best", tiles: signalTiles(inCat) } : null;
+  });
   const perCatDeals: (Card | null)[] = topCats.map((c) => {
     const inCat = scopeProducts(c.id);
     const pc = inCat.map((p) => p.priceCents).sort((a, b) => a - b);
@@ -216,7 +233,7 @@ export default function Home() {
   };
   const quickTiles: Tile[] = ([
     qProd(dealLabel, cheapest, "/shop?max=" + dealMax),
-    qProd(t.bestSellers, byPopularity[0], "/shop?sort=best"),
+    qProd(t.bestSellers, bestSellers[0], "/shop?sort=best"),
     qProd(t.newArrivals, newestAll[0], "/shop?sort=newest"),
     qProd(t.bestRated, ratedList[0], "/shop?rating=4"),
     ...topCats.slice(0, 4).map((c) => {
@@ -274,6 +291,7 @@ export default function Home() {
                 <h3 className="font-extrabold text-[15px] leading-tight truncate">{card.title}</h3>
                 <ChevronRight size={18} className="text-pine shrink-0 transition-transform group-hover/title:translate-x-0.5 rtl:-scale-x-100" />
               </Link>
+              {card.empty && card.tiles.length === 0 && <p className="mt-3 flex-1 text-sm text-stone-500">{card.empty}</p>}
               <div className={"mt-3 flex-1 grid grid-cols-2 gap-3" + (card.big ? " content-start" : " auto-rows-fr")}>
                 {card.tiles.map((tile, j) => (
                   <Link key={j} href={tile.href} className={"group/tile min-w-0 flex flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-pine" + (card.tiles.length === 1 ? " col-span-2" : "")}>

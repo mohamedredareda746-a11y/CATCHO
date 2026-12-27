@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { merchantContext, MerchantShell, Denied } from "../_shared";
-import { madShort, productStock } from "@/lib/logic";
+import { madShort, productStock, applyRealSignals } from "@/lib/logic";
 import { ProductRowActions } from "@/components/merchant/SmallActions";
 import { SmartImage } from "@/components/ui/SmartImage";
 
@@ -12,7 +12,8 @@ const STATUS_FR: Record<string, string> = { active: "Actif", archived: "Archivé
 export default async function MerchantProducts() {
   const { merchant, perms, db } = await merchantContext();
   const canManage = perms.includes("products.manage");
-  const products = db.products.filter((p) => p.merchantId === merchant.id);
+  // AUD-02: the "Ventes" column shows real units sold (non-cancelled orders), never a seeded counter.
+  const products = applyRealSignals(db.products.filter((p) => p.merchantId === merchant.id), db);
   const threshold = parseInt(db.settings.lowStockThreshold || "5");
   const catName = (id: string) => db.categories.find((c) => c.id === id)?.name.fr || id;
 

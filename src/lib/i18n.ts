@@ -4,7 +4,7 @@ export const LANGS: { code: Lang; label: string }[] = [
 ];
 const fr = {
   tagline: "Un marché. Plusieurs vendeurs. Une seule expérience d'achat.",
-  navService: "Service client", navDeals: "Offres du jour", navGiftCards: "Cartes cadeaux", departments: "Départements", allDepartments: "Tous les départements", backToTop: "Retour en haut", allMenu: "Tout", popularNow: "Produits populaires", zoomHint: "Survolez pour zoomer · cliquez pour agrandir", customerReviews: "Avis clients", imageOf: "Image", footerNavNote: "Retrouvez tous nos départements et produits populaires.",
+  navService: "Service client", navDeals: "Offres du jour", departments: "Départements", allDepartments: "Tous les départements", backToTop: "Retour en haut", allMenu: "Tout", popularNow: "Produits populaires", zoomHint: "Survolez pour zoomer · cliquez pour agrandir", customerReviews: "Avis clients", imageOf: "Image", footerNavNote: "Retrouvez tous nos départements et produits populaires.",
   mission: "Ne pas remplacer le commerce local. Le faire mieux fonctionner.",
   search: "Rechercher un produit, une marque, une boutique…",
   home: "Accueil", shop: "Boutique", stores: "Boutiques", cart: "Panier", orders: "Mes commandes",
@@ -60,6 +60,7 @@ const fr = {
   policies: "Politiques", support: "Support", about: "À propos", legal: "Mentions légales",
   demoBanner: "Environnement de pré-lancement : les boutiques marquées « démonstration » servent aux tests — ce ne sont pas de vrais commerçants.",
   ratingsFromOrders: "avis vérifiés (commandes livrées uniquement)", writeReview: "Laisser un avis", yourRating: "Votre note",
+  noReviewsYet: "Aucun avis pour le moment — seuls les avis de commandes livrées sont publiés.", noSalesYet: "Aucune vente enregistrée pour le moment — cette sélection se remplira avec les vraies commandes.",
   leaveReviewAfterDelivery: "Vous pourrez laisser un avis après la livraison de votre commande.",
   currency: "MAD", under: "Moins de", saveNow: "Profitez-en", freeDeliveryFrom: "Livraison offerte dès", deliveryFeeNote: "Frais de livraison calculés par boutique et ville, affichés avant confirmation.",
   sponsored: "Sponsorisé", mainPromo: "Campagnes", featured: "À la une",
@@ -69,7 +70,7 @@ const fr = {
 export type Dict = typeof fr;
 const en: Dict = {
   tagline: "One marketplace. Multiple seller types. One shopping experience.",
-  navService: "Customer Service", navDeals: "Today's Deals", navGiftCards: "Gift Cards", departments: "Departments", allDepartments: "All departments", backToTop: "Back to top", allMenu: "All", popularNow: "Popular products", zoomHint: "Roll over image to zoom in · click to expand", customerReviews: "Customer reviews", imageOf: "Image", footerNavNote: "Find all our departments and popular products.",
+  navService: "Customer Service", navDeals: "Today's Deals", departments: "Departments", allDepartments: "All departments", backToTop: "Back to top", allMenu: "All", popularNow: "Popular products", zoomHint: "Roll over image to zoom in · click to expand", customerReviews: "Customer reviews", imageOf: "Image", footerNavNote: "Find all our departments and popular products.",
   mission: "Don't replace local commerce. Make local commerce work better.",
   search: "Search a product, brand or store…",
   home: "Home", shop: "Shop", stores: "Stores", cart: "Cart", orders: "My orders",
@@ -125,6 +126,7 @@ const en: Dict = {
   policies: "Policies", support: "Support", about: "About", legal: "Legal",
   demoBanner: "Pre-launch environment: stores marked “demo” are for testing — they are not real merchants.",
   ratingsFromOrders: "verified reviews (delivered orders only)", writeReview: "Write a review", yourRating: "Your rating",
+  noReviewsYet: "No reviews yet — only reviews from delivered orders are published.", noSalesYet: "No sales recorded yet — this selection fills up with real orders.",
   leaveReviewAfterDelivery: "You can leave a review once your order is delivered.",
   currency: "MAD", under: "Under", saveNow: "Save now", freeDeliveryFrom: "Free delivery from", deliveryFeeNote: "Delivery fees are computed per store and city, shown before confirmation.",
   sponsored: "Sponsored", mainPromo: "Campaigns", featured: "Featured",
@@ -133,7 +135,7 @@ const en: Dict = {
 };
 const ar: Dict = {
   tagline: "سوق واحد. بائعون متعددون. تجربة تسوق واحدة.",
-  navService: "خدمة الزبناء", navDeals: "عروض اليوم", navGiftCards: "بطاقات الهدايا", departments: "الأقسام", allDepartments: "كل الأقسام", backToTop: "العودة للأعلى", allMenu: "الكل", popularNow: "منتجات شائعة", zoomHint: "مرّر المؤشر للتكبير · انقر للتوسيع", customerReviews: "آراء الزبناء", imageOf: "صورة", footerNavNote: "اعثر على كل أقسامنا ومنتجاتنا الشائعة.",
+  navService: "خدمة الزبناء", navDeals: "عروض اليوم", departments: "الأقسام", allDepartments: "كل الأقسام", backToTop: "العودة للأعلى", allMenu: "الكل", popularNow: "منتجات شائعة", zoomHint: "مرّر المؤشر للتكبير · انقر للتوسيع", customerReviews: "آراء الزبناء", imageOf: "صورة", footerNavNote: "اعثر على كل أقسامنا ومنتجاتنا الشائعة.",
   mission: "لا نستبدل التجارة المحلية. نجعلها تعمل بشكل أفضل.",
   search: "ابحث عن منتج أو علامة أو متجر…",
   home: "الرئيسية", shop: "المتجر", stores: "المتاجر", cart: "السلة", orders: "طلباتي",
@@ -189,6 +191,7 @@ const ar: Dict = {
   policies: "السياسات", support: "الدعم", about: "حول", legal: "قانوني",
   demoBanner: "بيئة ما قبل الإطلاق: المتاجر الموسومة «تجريبي» مخصصة للاختبار — ليست تجارًا حقيقيين.",
   ratingsFromOrders: "تقييمات موثّقة (طلبات مُسلّمة فقط)", writeReview: "اكتب تقييمًا", yourRating: "تقييمك",
+  noReviewsYet: "لا توجد تقييمات بعد — تُنشر فقط تقييمات الطلبات المُسلّمة.", noSalesYet: "لا توجد مبيعات مسجّلة بعد — تُملأ هذه القائمة بالطلبات الحقيقية.",
   leaveReviewAfterDelivery: "يمكنك ترك تقييم بعد تسليم طلبك.",
   currency: "درهم", under: "أقل من", saveNow: "وفّر الآن", freeDeliveryFrom: "توصيل مجاني ابتداءً من", deliveryFeeNote: "رسوم التوصيل تُحسب حسب المتجر والمدينة وتظهر قبل التأكيد.",
   sponsored: "مموّل", mainPromo: "الحملات", featured: "مميز",

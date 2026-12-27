@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { loadDB } from "./db";
 import { isLang, type Lang } from "./i18n";
-import { rankScore, localizedName, productStock, parseRankWeights } from "./logic";
+import { rankScore, localizedName, productStock, parseRankWeights, applyRealSignals } from "./logic";
 import { sponsoredIdsFromSettings } from "./catalogQuery";
 import type { Product, Merchant } from "./types";
 
@@ -10,7 +10,8 @@ export function catalog() {
   const db = loadDB();
   const merchants = new Map(db.merchants.map((m) => [m.id, m]));
   const activeMerchants = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
-  const products = db.products.filter((p) => p.status === "active" && activeMerchants.has(p.merchantId));
+  // AUD-02: sales/views/ratings come from real orders, view events and reviews.
+  const products = applyRealSignals(db.products.filter((p) => p.status === "active" && activeMerchants.has(p.merchantId)), db);
   const stats = new Map<string, { completed: number; cancelled: number; total: number }>();
   for (const o of db.orders) { const s = stats.get(o.merchantId) || { completed: 0, cancelled: 0, total: 0 }; s.total++; if (o.status === "delivered") s.completed++; if (["cancelled", "rejected"].includes(o.status)) s.cancelled++; stats.set(o.merchantId, s); }
   const weights = parseRankWeights(db.settings);

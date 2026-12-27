@@ -101,7 +101,6 @@ export function Header() {
           <Link href="/legal/reclamations-support" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navService}</Link>
           <Link href="/shop?sort=best" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navDeals}</Link>
           <Link href="/stores" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.stores}</Link>
-          <Link href="/legal/paiement" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navGiftCards}</Link>
           <Link href="/sell" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.sell}</Link>
         </div>
       </nav>

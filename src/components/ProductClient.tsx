@@ -318,7 +318,12 @@ export function ProductReviews({ product, reviews }: { product: Product; reviews
           </article>
         ))}
       </div>
-      {!total && <p className="mt-2 rounded-2xl bg-white border border-line p-4 text-sm text-stone-500">{t.leaveReviewAfterDelivery}</p>}
+      {!total && (
+        <div className="rounded-2xl bg-white border border-line p-4">
+          <p className="text-sm font-semibold text-stone-600">{t.noReviewsYet}</p>
+          <p className="mt-1 text-xs text-stone-400">{t.leaveReviewAfterDelivery}</p>
+        </div>
+      )}
     </div>
   );
 }

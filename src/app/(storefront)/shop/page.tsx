@@ -169,7 +169,7 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
           {Object.entries(searchParams).filter(([k]) => k !== "sort" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v || ""} />)}
           <label className="text-xs font-bold text-stone-500" htmlFor="sort-sel">{t.sort}</label>
           <select id="sort-sel" name="sort" defaultValue={query.sort} className="rounded-full border border-line bg-white px-3 py-2 text-sm font-semibold min-h-[44px]">
-            <option value="relevance">{t.relevance}</option><option value="newest">{t.newest}</option><option value="best">{t.bestRated}</option><option value="priceAsc">{t.priceAsc}</option><option value="priceDesc">{t.priceDesc}</option>
+            <option value="relevance">{t.relevance}</option><option value="newest">{t.newest}</option><option value="best">{t.bestSellers}</option><option value="priceAsc">{t.priceAsc}</option><option value="priceDesc">{t.priceDesc}</option>
           </select>
           <button className="rounded-full bg-ink text-white px-4 py-2 text-sm font-bold min-h-[44px]">{t.apply}</button>
         </form>

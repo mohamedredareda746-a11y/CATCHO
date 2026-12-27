@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Read-only actions allowed over GET. Everything else is POST-only, so a
  *  plain cross-site <img>/link can never trigger a state change (CSRF-safe
  *  dispatch). growth:visit only records an anonymous visit event. */
-const GET_ALLOWED = new Set(["me", "cart:get", "notifications", "orders:mine", "merchant:overview", "merchant:growthOverview", "merchant:reviewsList", "admin:overview", "admin:codReport", "growth:visit", "site:footer"]);
+const GET_ALLOWED = new Set(["me", "cart:get", "notifications", "orders:mine", "merchant:overview", "merchant:growthOverview", "merchant:reviewsList", "admin:overview", "admin:codReport", "growth:visit", "site:footer", "site:settings"]);
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB JSON guard (uploads use their own route)
 
 async function dispatch(req: NextRequest) {

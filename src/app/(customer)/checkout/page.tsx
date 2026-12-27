@@ -14,6 +14,9 @@ export default function CheckoutPage() {
   const { t, api, user, refreshCart } = useApp();
   const router = useRouter();
   const [cart, setCart] = useState<any>(null);
+  // Public checkout settings (AUD-07: delivery threshold from admin settings;
+  // AUD-04: the online option is only shown when a real gateway is configured).
+  const [site, setSite] = useState<{ freeDeliveryAboveCents: number; onlinePaymentConfigured: boolean } | null>(null);
   const [f, setF] = useState({ name: "", phone: "", city: "Tanger", district: "", address: "", notes: "" });
   const [payment, setPayment] = useState<"cod" | "online">("cod");
   const [promoCode, setPromoCode] = useState("");
@@ -21,6 +24,7 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { api("cart:get", {}, "GET").then((d) => { setCart(d); const init: any = {}; (d.groups || []).forEach((g: any) => { init[g.merchant.id] = g.merchant.deliveryMethods[0]; }); setFulfil(init); }).catch(() => {}); }, []); // eslint-disable-line
+  useEffect(() => { api("site:settings", {}, "GET").then(setSite).catch(() => {}); }, []); // eslint-disable-line
   useEffect(() => { if (user) setF((s) => ({ ...s, name: s.name || user.name || "", phone: s.phone || user.phone || "" })); }, [user]);
   if (!cart) return <Spinner />;
   if (!cart.items?.length) return <div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-stone-500">{t.emptyCart}</p><Link href="/shop" className="inline-block mt-4 rounded-full bg-pine text-white px-6 py-3 font-bold">{t.continueShopping}</Link></div>;
@@ -77,14 +81,17 @@ export default function CheckoutPage() {
           </section>
 
           <section className="rounded-3xl bg-white border border-line shadow-card p-5">
-            <h2 className="font-bold">{t.cod} / {t.onlinePay}</h2>
+            <h2 className="font-bold">{site?.onlinePaymentConfigured ? t.cod + " / " + t.onlinePay : t.cod}</h2>
             <div className="mt-3 grid sm:grid-cols-2 gap-3">
               <button onClick={() => setPayment("cod")} className={"rounded-2xl border-2 p-4 text-start " + (payment === "cod" ? "border-pine bg-pine/5" : "border-line")}>
                 <Banknote className="text-pine" size={22} /><p className="font-bold mt-1">{t.cod}</p><p className="text-xs text-stone-500 mt-1">Payez en espèces à la livraison (ou au retrait). Un code OTP confirme la remise.</p>
               </button>
-              <button onClick={() => setPayment("online")} className={"rounded-2xl border-2 p-4 text-start " + (payment === "online" ? "border-pine bg-pine/5" : "border-line")}>
-                <CreditCard className="text-stone-400" size={22} /><p className="font-bold mt-1">{t.onlinePay} <span className="text-[10px] rounded-full bg-stone-200 px-2 py-0.5">NON CONFIGURÉ</span></p><p className="text-xs text-stone-500 mt-1">{t.onlineUnavailable}</p>
-              </button>
+              {/* AUD-04: hidden while no real payment gateway is configured (and the server rejects it anyway). */}
+              {site?.onlinePaymentConfigured && (
+                <button onClick={() => setPayment("online")} className={"rounded-2xl border-2 p-4 text-start " + (payment === "online" ? "border-pine bg-pine/5" : "border-line")}>
+                  <CreditCard className="text-stone-400" size={22} /><p className="font-bold mt-1">{t.onlinePay}</p><p className="text-xs text-stone-500 mt-1">{t.onlineUnavailable}</p>
+                </button>
+              )}
             </div>
             <div className="mt-4">
               <Field label="Code promotionnel (optionnel)"><input value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} className={inputCls + " font-mono uppercase"} placeholder="Ex. TANGER500" /></Field>
@@ -103,7 +110,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between"><span>{t.delivery}</span><span className="text-white/60">calculée par boutique/ville à la confirmation</span></div>
             <div className="flex justify-between text-lg font-black"><span>{t.total}</span><span>{madShort(cart.totalCents)} <span className="text-xs font-semibold text-white/60">+ livraison</span></span></div>
           </div>
-          <p className="mt-3 text-[11px] text-white/60 flex gap-1"><ShieldCheck size={13} className="text-gold shrink-0" /> {t.deliveryFeeNote} {t.freeDeliveryFrom} 500 MAD.</p>
+          <p className="mt-3 text-[11px] text-white/60 flex gap-1"><ShieldCheck size={13} className="text-gold shrink-0" /> {t.deliveryFeeNote}{site && site.freeDeliveryAboveCents > 0 ? " " + t.freeDeliveryFrom + " " + madShort(site.freeDeliveryAboveCents) + "." : ""}</p>
           <button disabled={busy} onClick={place} className="mt-4 w-full rounded-full bg-gold text-ink py-3.5 font-extrabold hover:bg-yellow-300 disabled:opacity-50">{busy ? "…" : t.placeOrder + " — " + madShort(cart.totalCents)}</button>
           {!user && <p className="mt-2 text-center text-xs text-white/60"><Link href="/login" className="underline font-bold">{t.login}</Link> · suivi par téléphone possible</p>}
         </aside>

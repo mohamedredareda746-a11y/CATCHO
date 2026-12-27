@@ -111,7 +111,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         {p.shortDescription && <p className="mt-2 text-stone-600 leading-relaxed">{p.shortDescription}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Stars avg={avg} count={p.ratingCount} />
-          <a href="#reviews" className="text-xs text-stone-400 hover:text-pine font-semibold">{p.ratingCount} {t.ratingsFromOrders}</a>
+          <a href="#reviews" className="text-xs text-stone-400 hover:text-pine font-semibold">{p.ratingCount > 0 ? `${p.ratingCount} ${t.ratingsFromOrders}` : t.noReviewsYet}</a>
           <span className="text-xs text-stone-400">· {p.sku}</span>
         </div>
       </ProductSection>
