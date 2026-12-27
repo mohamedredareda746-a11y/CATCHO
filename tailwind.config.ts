@@ -51,6 +51,8 @@ export default {
         "badge-pop": { "0%": { transform: "scale(1)" }, "40%": { transform: "scale(1.45)" }, "100%": { transform: "scale(1)" } },
         shimmer: { from: { backgroundPosition: "200% 0" }, to: { backgroundPosition: "-200% 0" } },
         "check-pop": { "0%": { transform: "scale(.6)" }, "60%": { transform: "scale(1.15)" }, "100%": { transform: "scale(1)" } },
+        "page-in": { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        marquee: { from: { transform: "translateX(0)" }, to: { transform: "translateX(-50%)" } },
       },
       animation: {
         "fade-up": "fade-up .6s ease both",
@@ -62,6 +64,8 @@ export default {
         "badge-pop": "badge-pop .35s ease both",
         shimmer: "shimmer 1.6s linear infinite",
         "check-pop": "check-pop .3s ease both",
+        "page-in": "page-in .35s cubic-bezier(.22,1,.36,1) both",
+        marquee: "marquee 42s linear infinite",
       },
     },
   },

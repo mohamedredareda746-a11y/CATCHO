@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { AppProvider } from "@/components/AppProvider";
 import { Header, Footer } from "@/components/layout/Chrome";
 import { ToastProvider } from "@/components/ui/toast";
+import CursorFX from "@/components/ui/CursorFX";
+import { ScrollProgress } from "@/components/ui/anim";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -33,6 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AppProvider>
+          <ScrollProgress />
+          <CursorFX />
           <ToastProvider>
             <Header />
             <main className="min-h-[60vh]">{children}</main>

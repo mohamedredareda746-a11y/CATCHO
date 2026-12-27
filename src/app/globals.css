@@ -63,3 +63,95 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .reveal { opacity: 1; transform: none; }
   .skeleton { animation: none; }
 }
+
+html, body { overflow-x: clip; }
+
+/* ===== Motion layer: scroll animations, parallax, section transitions,
+   micro-interactions, cursor FX (all transform/opacity-only; the global
+   prefers-reduced-motion block below neutralizes everything). ===== */
+
+/* Reveal variants — initial state per [data-variant], .is-visible resets. */
+.reveal { transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1), filter .7s cubic-bezier(.22,1,.36,1); will-change: opacity, transform; }
+.reveal[data-variant="down"] { transform: translateY(-22px); }
+.reveal[data-variant="left"] { transform: translateX(-26px); }
+.reveal[data-variant="right"] { transform: translateX(26px); }
+.reveal[data-variant="scale"] { transform: scale(.94) translateY(8px); }
+.reveal[data-variant="blur"] { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+.reveal.is-visible[data-variant="blur"] { filter: blur(0); }
+
+/* Section titles: gradient underline grows once the section reveals */
+.section-title { position: relative; display: inline-block; padding-bottom: .35rem; }
+.section-title::after {
+  content: ""; position: absolute; inset-inline-start: 0; bottom: 0; height: 3px; width: 100%;
+  border-radius: 999px; transform-origin: inset-inline-start; transform: scaleX(0);
+  background: linear-gradient(90deg, #0E5A46, #D9A441); transition: transform .8s cubic-bezier(.22,1,.36,1) .15s;
+}
+.reveal.is-visible .section-title::after { transform: scaleX(1); }
+
+/* Button shine sweep (micro-interaction) */
+.btn-primary, .btn-dark, .btn-gold { position: relative; overflow: hidden; }
+.btn-primary::after, .btn-dark::after, .btn-gold::after {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: -60%; width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.35), transparent);
+  transform: skewX(-20deg) translateX(-120%); transition: transform .6s ease; pointer-events: none;
+}
+.btn-primary:hover::after, .btn-dark:hover::after, .btn-gold:hover::after { transform: skewX(-20deg) translateX(320%); }
+
+/* Nav link underline grow (micro-interaction) */
+.nav-link { position: relative; padding-bottom: 2px; }
+.nav-link::after {
+  content: ""; position: absolute; inset-inline-start: 0; bottom: 0; height: 2px; width: 100%;
+  border-radius: 999px; background: currentColor; transform: scaleX(0); transform-origin: inset-inline-start;
+  transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+
+/* Parallax: JS (useParallax) sets --py; element translates only via transform */
+.parallax-inner { transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
+
+/* Spotlight hover: JS sets --mx/--my on the card */
+.spotlight { position: relative; }
+.spotlight::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  opacity: 0; transition: opacity .35s ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(217,164,65,.16), rgba(14,90,70,.08) 45%, transparent 70%);
+}
+.spotlight:hover::before { opacity: 1; }
+
+/* Media showcase marquee: pauses on hover/focus; static scroll under reduced motion */
+.marquee-track { animation: marquee 42s linear infinite; }
+.marquee-wrap:hover .marquee-track, .marquee-wrap:focus-within .marquee-track { animation-play-state: paused; }
+
+/* Card shine sweep (ProductCard / showcase cards) */
+.card-shine { position: relative; }
+.card-shine::after {
+  content: ""; position: absolute; inset-block: -10%; inset-inline-start: -70%; width: 40%; z-index: 2;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: skewX(-18deg) translateX(-140%); transition: transform .7s ease; pointer-events: none;
+}
+.card-shine:hover::after { transform: skewX(-18deg) translateX(380%); }
+
+/* Cursor FX elements (CursorGlow component; fine-pointer only, JS-gated) */
+.cursor-glow {
+  position: fixed; top: 0; left: 0; width: 340px; height: 340px; margin: -170px 0 0 -170px;
+  border-radius: 9999px; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .5s ease;
+  background: radial-gradient(circle, rgba(217,164,65,.14) 0%, rgba(14,90,70,.07) 45%, transparent 70%);
+  will-change: transform;
+}
+.cursor-ringfx {
+  position: fixed; top: 0; left: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 9999px; pointer-events: none; z-index: 41; opacity: 0;
+  border: 1.5px solid rgba(14,90,70,.45);
+  transition: opacity .4s ease, scale .25s cubic-bezier(.22,1,.36,1), border-color .25s ease, background-color .25s ease;
+  scale: 1; will-change: transform;
+}
+.cursor-ringfx.is-hover { scale: 1.9; border-color: rgba(201,111,46,.7); background-color: rgba(217,164,65,.08); }
+html[data-cursor="on"] .cursor-glow, html[data-cursor="on"] .cursor-ringfx { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-variant] { opacity: 1; transform: none; filter: none; }
+  .section-title::after { transform: scaleX(1); }
+  .marquee-track { animation: none; }
+  .cursor-glow, .cursor-ringfx { display: none; }
+  .parallax-inner { transform: none; }
+}

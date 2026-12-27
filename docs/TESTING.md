@@ -119,3 +119,11 @@ verified; parent-category filter includes subcategory products; AR
 renders `<html lang="ar" dir="rtl">` with Arabic content; staging serves
 legal pages. Dev/staging reseeded to the enriched demo catalog (backups
 in `backups/pre-enhancement-restart/`).
+
+Motion layer addendum (same day): SSR smoke 16/16 — `animate-page-in`
+wrapper present on all routes (template), hero `fade-up` stagger delays,
+`parallax-inner`, `marquee-track` + "Vitrine"/"الواجهة" showcase with real
+product links, `data-variant` reveals, `.nav-link`, scroll-progress bar,
+`.card-shine`; staging identical. Pointer-driven FX (CursorFX/Magnetic/
+Tilt) are client-only and gate on `(pointer: fine)` + no reduced-motion;
+verified by code inspection + CSS kill-switch audit.

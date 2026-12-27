@@ -42,10 +42,10 @@ export function Header() {
           </div>
         </form>
         <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold">
-          <Link href="/" className="hover:text-pine">{t.home}</Link>
-          <Link href="/shop" className="hover:text-pine">{t.shop}</Link>
-          <Link href="/stores" className="hover:text-pine">{t.stores}</Link>
-          <Link href="/sell" className="hover:text-pine text-clay">{t.sell}</Link>
+          <Link href="/" className="nav-link hover:text-pine transition-colors">{t.home}</Link>
+          <Link href="/shop" className="nav-link hover:text-pine transition-colors">{t.shop}</Link>
+          <Link href="/stores" className="nav-link hover:text-pine transition-colors">{t.stores}</Link>
+          <Link href="/sell" className="nav-link hover:text-pine text-clay transition-colors">{t.sell}</Link>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2 ms-auto">
           <div className="relative hidden md:block">
