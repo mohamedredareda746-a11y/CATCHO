@@ -36,9 +36,18 @@ export function Header() {
   const loadCart = async () => { setCartBusy(true); try { setCartData(await api("cart:get", {}, "GET")); } catch {} setCartBusy(false); };
   useEffect(() => { if (cartNonce > 0) { setCartOpen(true); void loadCart(); } }, [cartNonce]); // eslint-disable-line
   useEffect(() => { if (cartOpen) void loadCart(); }, [cartOpen]); // eslint-disable-line
+  useEffect(() => {
+    if (!cartOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setCartOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [cartOpen]);
   const setQty = async (item: any, qty: number) => { try { await api("cart:setQty", { productId: item.productId, variantId: item.variantId, qty }); await loadCart(); await refreshCart(); } catch {} };
   const rmItem = async (item: any) => { try { await api("cart:remove", { productId: item.productId, variantId: item.variantId }); await loadCart(); await refreshCart(); } catch {} };
   return (
+    <>
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
         <Link href="/" className="flex items-center gap-2 shrink-0">
@@ -99,6 +108,7 @@ export function Header() {
       <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
         <div className="relative flex-1"><Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-9 pe-3 py-2 text-sm" /></div>
       </form>
+    </header>
       {menuOpen && (
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t.allMenu}>
           <div className="absolute inset-0 bg-ink/40 animate-fade-in" onClick={() => setMenuOpen(false)} />
@@ -203,7 +213,7 @@ export function Header() {
           </aside>
         </div>
       )}
-    </header>
+    </>
   );
 }
 export function Footer() {
