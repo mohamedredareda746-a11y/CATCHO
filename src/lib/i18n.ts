@@ -4,6 +4,7 @@ export const LANGS: { code: Lang; label: string }[] = [
 ];
 const fr = {
   tagline: "Un marché. Plusieurs vendeurs. Une seule expérience d'achat.",
+  departments: "Départements", allDepartments: "Tous les départements", backToTop: "Retour en haut", allMenu: "Tout", popularNow: "Produits populaires", zoomHint: "Survolez pour zoomer · cliquez pour agrandir", customerReviews: "Avis clients", imageOf: "Image", footerNavNote: "Retrouvez tous nos départements et produits populaires.",
   mission: "Ne pas remplacer le commerce local. Le faire mieux fonctionner.",
   search: "Rechercher un produit, une marque, une boutique…",
   home: "Accueil", shop: "Boutique", stores: "Boutiques", cart: "Panier", orders: "Mes commandes",
@@ -68,6 +69,7 @@ const fr = {
 export type Dict = typeof fr;
 const en: Dict = {
   tagline: "One marketplace. Multiple seller types. One shopping experience.",
+  departments: "Departments", allDepartments: "All departments", backToTop: "Back to top", allMenu: "All", popularNow: "Popular products", zoomHint: "Roll over image to zoom in · click to expand", customerReviews: "Customer reviews", imageOf: "Image", footerNavNote: "Find all our departments and popular products.",
   mission: "Don't replace local commerce. Make local commerce work better.",
   search: "Search a product, brand or store…",
   home: "Home", shop: "Shop", stores: "Stores", cart: "Cart", orders: "My orders",
@@ -131,6 +133,7 @@ const en: Dict = {
 };
 const ar: Dict = {
   tagline: "سوق واحد. بائعون متعددون. تجربة تسوق واحدة.",
+  departments: "الأقسام", allDepartments: "كل الأقسام", backToTop: "العودة للأعلى", allMenu: "الكل", popularNow: "منتجات شائعة", zoomHint: "مرّر المؤشر للتكبير · انقر للتوسيع", customerReviews: "آراء الزبناء", imageOf: "صورة", footerNavNote: "اعثر على كل أقسامنا ومنتجاتنا الشائعة.",
   mission: "لا نستبدل التجارة المحلية. نجعلها تعمل بشكل أفضل.",
   search: "ابحث عن منتج أو علامة أو متجر…",
   home: "الرئيسية", shop: "المتجر", stores: "المتاجر", cart: "السلة", orders: "طلباتي",

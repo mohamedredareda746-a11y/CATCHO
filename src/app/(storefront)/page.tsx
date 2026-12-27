@@ -35,6 +35,20 @@ export default function Home() {
 
   const topCats = db.categories.filter((c) => !c.parentId && c.active !== false);
   const scopeCount = (cid: string) => products.filter((p) => p.categoryId === cid || db.categories.find((c) => c.id === p.categoryId)?.parentId === cid).length;
+  const CAT_FALLBACK: Record<string, string> = {
+    electronique: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=70",
+    mode: "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=900&q=70",
+    maison: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=70",
+    cosmetique: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=70",
+    terroir: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=70",
+    artisanat: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=70",
+  };
+  const catImage = (c: any): string | undefined =>
+    c.image ||
+    products.find((x) => x.categoryId === c.id)?.images[0] ||
+    products.find((x) => db.categories.find((y) => y.id === x.categoryId)?.parentId === c.id)?.images[0] ||
+    CAT_FALLBACK[c.slug] ||
+    (c.parentId ? CAT_FALLBACK[db.categories.find((x) => x.id === c.parentId)?.slug || ""] : undefined);
   const Section = ({ title, href, children, variant = "up" }: any) => (
     <section className="mt-12">
       <Reveal variant={variant}>
@@ -74,15 +88,28 @@ export default function Home() {
               <div className="rounded-2xl bg-white/5 p-3"><Banknote className="mx-auto text-gold" size={20} /><p className="mt-1 font-bold">{t.cod}</p></div>
             </div>
           </div>
-          <div className="relative min-h-[260px] overflow-hidden">
-            <Parallax speed={0.16} className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1400&q=70" alt="Shopping à Tanger" className="h-full w-full object-cover scale-[1.15]" />
+          <div className="relative min-h-[300px] flex flex-col gap-3 p-4 sm:p-5">
+            <Parallax speed={0.13} className="grid grid-cols-2 grid-rows-2 gap-3 flex-1 min-h-[240px]">
+              <Link href="/shop" className="group relative row-span-2 overflow-hidden rounded-3xl border border-white/15 card-shine focus-visible:ring-2 focus-visible:ring-gold">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=70" alt="Shopping à Tanger" className="absolute inset-0 h-full w-full object-cover scale-[1.12] transition duration-700 group-hover:scale-[1.2]" />
+                <span className="absolute bottom-3 start-3 chip bg-white/92 text-ink shadow-card font-extrabold">{t.shopNow} →</span>
+              </Link>
+              {topCats.slice(0, 2).map((c) => {
+                const img = catImage(c);
+                return (
+                  <Link key={c.id} href={"/shop?category=" + c.id} className="group relative overflow-hidden rounded-3xl border border-white/15 card-shine focus-visible:ring-2 focus-visible:ring-gold">
+                    {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} className="absolute inset-0 h-full w-full object-cover scale-[1.12] transition duration-700 group-hover:scale-[1.2]" />
+                      : <span className="absolute inset-0 grid place-items-center bg-pine/30 text-5xl">{c.icon}</span>}
+                    <span className="absolute inset-0 bg-gradient-to-t from-ink/65 via-transparent to-transparent" />
+                    <span className="absolute bottom-3 start-3 text-white font-extrabold text-sm drop-shadow">{catName(c.name, lang)}</span>
+                  </Link>
+                );
+              })}
             </Parallax>
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-            <div className="absolute bottom-4 start-4 end-4 rounded-2xl bg-white/95 text-ink p-4 flex items-center gap-3 shadow-pop">
-              <span className="grid place-items-center w-11 h-11 rounded-2xl bg-pine text-white"><Store size={20} /></span>
-              <div><p className="font-bold text-sm">{t.qrTitle}</p><p className="text-xs text-stone-500">{t.followNote}</p></div>
+            <div className="rounded-2xl bg-white/95 text-ink p-3.5 flex items-center gap-3 shadow-pop">
+              <span className="grid place-items-center w-10 h-10 rounded-2xl bg-pine text-white shrink-0"><Store size={19} /></span>
+              <div className="min-w-0"><p className="font-bold text-sm leading-tight">{t.qrTitle}</p><p className="text-xs text-stone-500 truncate">{t.followNote}</p></div>
             </div>
           </div>
         </div>
@@ -98,23 +125,31 @@ export default function Home() {
 
       {/* CATEGORIES */}
       <Section title={t.categories}>
-        <Stagger className="grid grid-cols-3 sm:grid-cols-6 gap-3" variant="scale">
-          {topCats.map((c) => (
-            <div key={c.id} className="h-full rounded-3xl bg-white border border-line shadow-card p-4 text-center card-hover">
-              <Link href={"/shop?category=" + c.id} className="block">
-                {c.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt={catName(c.name, lang)} className="h-12 w-12 mx-auto rounded-2xl object-cover" /> : <span className="text-3xl">{c.icon}</span>}
-                <p className="mt-2 font-bold text-sm">{catName(c.name, lang)}</p>
-                <p className="text-[11px] text-stone-400">{scopeCount(c.id)} · {t.results}</p>
-              </Link>
-              {db.categories.filter((s) => s.parentId === c.id && s.active !== false).length > 0 && (
-                <div className="mt-2 flex flex-wrap justify-center gap-1">
-                  {db.categories.filter((s) => s.parentId === c.id && s.active !== false).slice(0, 3).map((s) => (
-                    <Link key={s.id} href={"/shop?category=" + s.id} className="chip bg-sand text-stone-600 hover:bg-pine/10 hover:text-pine transition">{catName(s.name, lang)}</Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+        <Stagger className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" variant="scale">
+          {topCats.map((c) => {
+            const img = catImage(c);
+            const subs = db.categories.filter((s) => s.parentId === c.id && s.active !== false);
+            return (
+              <div key={c.id} className="h-full flex flex-col rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover card-shine group">
+                <Link href={"/shop?category=" + c.id} className="relative block aspect-[16/10] overflow-hidden bg-sand focus-visible:ring-2 focus-visible:ring-pine">
+                  {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+                    : <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{c.icon}</span>}
+                  <span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 start-3 end-3 flex items-end justify-between gap-2">
+                    <span className="text-white font-display font-black text-lg leading-tight drop-shadow">{catName(c.name, lang)}</span>
+                    <span className="chip bg-white/92 text-ink shadow-card shrink-0">{scopeCount(c.id)} · {t.results}</span>
+                  </span>
+                </Link>
+                {subs.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 p-3 pt-2.5 mt-auto">
+                    {subs.slice(0, 4).map((s) => (
+                      <Link key={s.id} href={"/shop?category=" + s.id} className="chip bg-sand text-stone-600 hover:bg-pine/10 hover:text-pine transition">{catName(s.name, lang)}</Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </Stagger>
       </Section>
 

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight } from "lucide-react";
+import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight, ChevronUp, LayoutGrid, UserRound } from "lucide-react";
 import { madShort, variantLabel } from "@/lib/logic";
 import { SkeletonCard } from "@/components/ui/anim";
 import { useApp } from "@/components/AppProvider";
@@ -18,10 +18,21 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [showN, setShowN] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuData, setMenuData] = useState<any>(null);
   const loadN = async () => { try { const d = await api("notifications", {}, "GET"); setNotifs(d.notifications || []); } catch {} };
   useEffect(() => { if (user) loadN(); }, [user?.id]); // eslint-disable-line
   const unread = notifs.filter((n) => !n.read).length;
   const logout = async () => { await api("logout", {}); setUser(null); router.push("/"); };
+  useEffect(() => { if (menuOpen && !menuData) api("site:footer", {}, "GET").then(setMenuData).catch(() => {}); }, [menuOpen]); // eslint-disable-line
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [menuOpen]);
   const loadCart = async () => { setCartBusy(true); try { setCartData(await api("cart:get", {}, "GET")); } catch {} setCartBusy(false); };
   useEffect(() => { if (cartNonce > 0) { setCartOpen(true); void loadCart(); } }, [cartNonce]); // eslint-disable-line
   useEffect(() => { if (cartOpen) void loadCart(); }, [cartOpen]); // eslint-disable-line
@@ -31,6 +42,9 @@ export function Header() {
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
       <div className="bg-pine text-white text-center text-[12px] py-1.5 px-3">{t.demoBanner}</div>
       <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
+        <button onClick={() => setMenuOpen(true)} aria-label={t.allMenu} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-2 text-sm font-extrabold hover:border-pine hover:text-pine transition active:scale-95 shrink-0">
+          <Menu size={18} /> <span className="hidden md:inline">{t.allMenu}</span>
+        </button>
         <Link href="/" className="flex items-center gap-2 shrink-0">
           <span className="grid place-items-center w-10 h-10 rounded-2xl bg-pine text-white font-display font-black text-xl">C<span className="text-gold -ms-1">.</span></span>
           <span className="leading-none"><span className="font-display font-black text-2xl tracking-tight">Catch</span><span className="block text-[10px] tracking-[0.18em] text-stone-500 uppercase">Tanger · Maroc</span></span>
@@ -85,6 +99,64 @@ export function Header() {
       <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
         <div className="relative flex-1"><Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-9 pe-3 py-2 text-sm" /></div>
       </form>
+      {menuOpen && (
+        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t.allMenu}>
+          <div className="absolute inset-0 bg-ink/40 animate-fade-in" onClick={() => setMenuOpen(false)} />
+          <aside className={(lang === "ar" ? "animate-drawer-in" : "animate-drawer-in-rtl") + " absolute top-0 bottom-0 start-0 w-full max-w-xs bg-white shadow-pop flex flex-col overflow-hidden"}>
+            <div className="bg-pine text-white px-4 py-4 flex items-center gap-3">
+              <span className="grid place-items-center w-9 h-9 rounded-full bg-white/15 shrink-0"><UserRound size={18} /></span>
+              <Link href={user ? "/account" : "/login"} onClick={() => setMenuOpen(false)} className="font-extrabold leading-tight hover:underline">
+                {user ? user.name : t.login}
+                <span className="block text-[11px] font-semibold text-white/75">{user ? t.dashboard : t.register}</span>
+              </Link>
+              <button onClick={() => setMenuOpen(false)} aria-label="Fermer" className="ms-auto icon-btn text-white hover:bg-white/15"><X size={18} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+              <nav aria-label={t.departments}>
+                <h3 className="font-display text-lg font-black flex items-center gap-2"><LayoutGrid size={17} className="text-pine" /> {t.departments}</h3>
+                {!menuData && <div className="mt-3 space-y-2"><div className="skeleton h-9 rounded-xl" /><div className="skeleton h-9 rounded-xl w-4/5" /><div className="skeleton h-9 rounded-xl w-3/5" /></div>}
+                <ul className="mt-2 space-y-0.5">
+                  {(menuData?.categories || []).map((c: any) => (
+                    <li key={c.id}>
+                      <Link href={"/shop?category=" + c.id} onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-2 py-2 font-bold text-sm hover:bg-sand transition">
+                        {c.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt="" className="h-9 w-9 rounded-lg object-cover border border-line" /> : <span className="text-xl w-9 text-center" aria-hidden>{c.icon}</span>}
+                        <span className="flex-1">{c.name[lang] || c.name.fr}</span>
+                        <span className="text-[11px] text-stone-400 font-bold">{c.count}</span>
+                      </Link>
+                      {(c.children || []).length > 0 && (
+                        <ul className="ps-11 space-y-0.5 pb-1">
+                          {c.children.map((s: any) => (
+                            <li key={s.id}><Link href={"/shop?category=" + s.id} onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[13px] text-stone-600 hover:bg-sand hover:text-pine transition"><span>{s.name[lang] || s.name.fr}</span><span className="text-[11px] text-stone-400 font-bold">{s.count}</span></Link></li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="border-t border-line pt-4">
+                <ul className="space-y-0.5 text-sm font-semibold">
+                  <li><Link href="/shop" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-sand">{t.shop}</Link></li>
+                  <li><Link href="/stores" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-sand">{t.stores}</Link></li>
+                  <li><Link href="/orders" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-sand">{t.orders}</Link></li>
+                  <li><Link href="/sell" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-sand text-clay">{t.sell}</Link></li>
+                  <li><Link href="/legal" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-sand">{t.legalInfo}</Link></li>
+                </ul>
+              </div>
+              <div className="border-t border-line pt-4">
+                <p className="text-xs font-bold uppercase tracking-wide text-stone-400 flex items-center gap-1.5"><Globe size={13} /> {lang === "ar" ? "اللغة" : lang === "en" ? "Language" : "Langue"}</p>
+                <div className="mt-2 flex gap-1.5">
+                  {LANGS.map((l) => (
+                    <button key={l.code} onClick={() => setLang(l.code as Lang)} aria-pressed={lang === l.code}
+                      className={"chip transition " + (lang === l.code ? "bg-pine text-white" : "bg-sand text-stone-600 hover:bg-pine/10")}>{l.label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
       {cartOpen && (
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t.cart}>
           <div className="absolute inset-0 bg-ink/40 animate-fade-in" onClick={() => setCartOpen(false)} />
@@ -135,13 +207,36 @@ export function Header() {
   );
 }
 export function Footer() {
-  const { t, lang } = useApp();
+  const { t, lang, api } = useApp();
+  const [foot, setFoot] = useState<any>(null);
+  useEffect(() => { api("site:footer", {}, "GET").then(setFoot).catch(() => {}); }, []); // eslint-disable-line
+  const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const catL = (n: any) => n?.[lang] || n?.fr || "";
   return (
-    <footer className="mt-16 bg-ink text-white">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+    <footer className="mt-16 text-white">
+      <button onClick={toTop} className="w-full bg-pine2 hover:bg-pine transition text-white py-3.5 text-sm font-extrabold inline-flex items-center justify-center gap-1.5">
+        <ChevronUp size={16} /> {t.backToTop}
+      </button>
+      <div className="bg-ink">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-6">
         <div><p className="font-display text-2xl font-black">Catch<span className="text-gold">.</span></p><p className="mt-2 text-sm text-white/70">{t.tagline}</p><p className="mt-1 text-sm text-white/70 italic">{t.mission}</p><p className="mt-3 text-xs text-gold font-bold flex items-center gap-1"><Store size={13} /> Tanger · Africa/Casablanca · MAD</p></div>
-        <div><b>{t.shop}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/shop">{t.shop}</Link></li><li><Link href="/stores">{t.stores}</Link></li><li><Link href="/orders">{t.orders}</Link></li><li><Link href="/cart">{t.cart}</Link></li></ul></div>
-        <div><b>{t.sell}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell">{t.becomeSeller}</Link></li><li><Link href="/merchant">{t.merchantDash}</Link></li><li><Link href="/login">Catch QR</Link></li></ul></div>
+        <div><b>{t.departments}</b><ul className="mt-3 space-y-2 text-sm text-white/70">
+          <li><Link className="hover:text-gold" href="/shop">{t.allDepartments}</Link></li>
+          {(foot?.categories || []).slice(0, 6).map((c: any) => (
+            <li key={c.id}><Link className="hover:text-gold" href={"/shop?category=" + c.id}>{c.icon ? c.icon + " " : ""}{catL(c.name)} <span className="text-white/40 text-xs">({c.count})</span></Link></li>
+          ))}
+          {!foot && <li className="text-white/40">…</li>}
+        </ul></div>
+        <div><b>{t.popularNow}</b><ul className="mt-3 space-y-2.5 text-sm text-white/70">
+          {(foot?.popular || []).slice(0, 5).map((pr: any) => (
+            <li key={pr.id}><Link className="group flex items-center gap-2.5 hover:text-gold" href={"/product/" + pr.slug}>
+              {pr.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={pr.image} alt="" loading="lazy" className="h-9 w-11 rounded-lg object-cover border border-white/15 group-hover:scale-105 transition shrink-0" /> : <span className="h-9 w-11 rounded-lg bg-white/10 grid place-items-center shrink-0" aria-hidden>🛍️</span>}
+              <span className="min-w-0"><span className="block truncate max-w-[150px]">{pr.name}</span><span className="block text-[11px] text-gold font-bold">{madShort(pr.priceCents)}</span></span>
+            </Link></li>
+          ))}
+          {!foot && <li className="text-white/40">…</li>}
+        </ul></div>
+        <div><b>{t.shop}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link className="hover:text-gold" href="/shop">{t.shop}</Link></li><li><Link className="hover:text-gold" href="/stores">{t.stores}</Link></li><li><Link className="hover:text-gold" href="/orders">{t.orders}</Link></li><li><Link className="hover:text-gold" href="/cart">{t.cart}</Link></li><li><Link className="hover:text-gold" href="/sell">{t.becomeSeller}</Link></li><li><Link className="hover:text-gold" href="/merchant">{t.merchantDash}</Link></li></ul></div>
         <div><b>{t.legalInfo}</b><ul className="mt-3 space-y-2 text-sm text-white/70">
           <li><Link className="hover:text-gold" href="/legal/conditions-generales">{t.termsShort}</Link></li>
           <li><Link className="hover:text-gold" href="/legal/confidentialite">{t.privacyShort}</Link></li>
@@ -156,6 +251,7 @@ export function Footer() {
         <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma (démo)</li><li>+212 6 00 00 00 00 (démo)</li><li>{t.footerNote}</li></ul></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {lang === "ar" ? "منتجات مقلدة ممنوعة" : "Produits contrefaits interdits / Counterfeit products prohibited"}</div>
+      </div>
     </footer>
   );
 }

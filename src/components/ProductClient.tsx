@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check } from "lucide-react";
+import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
 import { Stars, StarPicker, Field, inputCls } from "./ui";
@@ -30,6 +30,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [added, setAdded] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => { rememberProduct(product); api("product:view", { productId: product.id }).catch(() => {}); }, []); // eslint-disable-line
 
@@ -79,30 +80,54 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
   return (
     <div className="mt-5 grid lg:grid-cols-2 gap-8 items-start">
       <div>
-        <div className="relative rounded-[2rem] overflow-hidden bg-white border border-line shadow-card aspect-[4/3] group"
-          onMouseMove={onZoomMove} onMouseEnter={() => setZoom(true)} onMouseLeave={() => setZoom(false)}>
-          {currentImg ? (
-            <div className="h-full w-full transition-transform duration-300 ease-out" style={{ transform: zoom ? "scale(1.7)" : "scale(1)", transformOrigin: origin }}>
-              <SmartImage src={currentImg.url} alt={currentImg.alt || product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+        <div className="flex gap-3 items-start">
+          {/* Amazon-style vertical thumbnail rail (desktop) */}
+          {gallery.length > 1 && (
+            <div className="hidden md:flex flex-col gap-2 max-h-[440px] overflow-y-auto no-scrollbar pb-1 shrink-0" role="tablist" aria-orientation="vertical" aria-label="Galerie">
+              {gallery.map((g, i) => (
+                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                  className={"relative w-[68px] h-[68px] shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition active:scale-95 " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
+                  <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="68px" className="object-cover" />
+                  {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[8px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
+                </button>
+              ))}
             </div>
-          ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
-          {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card">-{off}%</span>}
-          {gallery.length > 1 && <>
-            <button aria-label={lang === "ar" ? "السابق" : lang === "en" ? "Previous image" : "Image précédente"} onClick={() => setImgIdx((imgIdx - 1 + gallery.length) % gallery.length)} className="absolute top-1/2 -translate-y-1/2 start-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition"><ChevronLeft size={18} className="rtl:rotate-180" /></button>
-            <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={() => setImgIdx((imgIdx + 1) % gallery.length)} className="absolute top-1/2 -translate-y-1/2 end-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition"><ChevronRight size={18} className="rtl:rotate-180" /></button>
-          </>}
-        </div>
-        {gallery.length > 1 && (
-          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
-            {gallery.map((g, i) => (
-              <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
-                className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="80px" className="object-cover" />
-                {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
-              </button>
-            ))}
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="relative rounded-[2rem] overflow-hidden bg-white border border-line shadow-card aspect-[4/3] group [@media(pointer:fine)]:cursor-zoom-in"
+              onMouseMove={onZoomMove}
+              onMouseEnter={() => { if (window.matchMedia("(pointer: fine)").matches) setZoom(true); }}
+              onMouseLeave={() => setZoom(false)}
+              onClick={() => gallery.length > 0 && setLightbox(true)}
+              role={gallery.length ? "button" : undefined} aria-label={lang === "ar" ? "تكبير الصورة" : lang === "en" ? "Zoom image" : "Zoomer l'image"}>
+              {currentImg ? (
+                <div className="h-full w-full transition-transform duration-200 ease-out" style={{ transform: zoom ? "scale(2.1)" : "scale(1)", transformOrigin: origin }}>
+                  <SmartImage src={currentImg.url} alt={currentImg.alt || product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+                </div>
+              ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
+              {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card z-10">-{off}%</span>}
+              {gallery.length > 1 && <span className="absolute bottom-3 start-3 chip bg-ink/70 text-white z-10" aria-hidden>{imgIdx + 1} / {gallery.length}</span>}
+              {gallery.length > 0 && <span className="absolute bottom-3 end-3 icon-btn bg-white/92 shadow-card z-10" aria-hidden><Maximize2 size={16} /></span>}
+              {gallery.length > 1 && <>
+                <button aria-label={lang === "ar" ? "السابق" : lang === "en" ? "Previous image" : "Image précédente"} onClick={(e) => { e.stopPropagation(); setImgIdx((imgIdx - 1 + gallery.length) % gallery.length); }} className="absolute top-1/2 -translate-y-1/2 start-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition z-10"><ChevronLeft size={18} className="rtl:rotate-180" /></button>
+                <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={(e) => { e.stopPropagation(); setImgIdx((imgIdx + 1) % gallery.length); }} className="absolute top-1/2 -translate-y-1/2 end-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition z-10"><ChevronRight size={18} className="rtl:rotate-180" /></button>
+              </>}
+            </div>
+            <p className="hidden [@media(pointer:fine)]:block mt-2 text-center text-[11px] text-stone-400">{t.zoomHint}</p>
+            {/* horizontal thumbnail strip (mobile) */}
+            {gallery.length > 1 && (
+              <div className="md:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
+                {gallery.map((g, i) => (
+                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                    className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
+                    <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="80px" className="object-cover" />
+                    {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
         {galleryFoot}
       </div>
 
@@ -179,6 +204,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           <button disabled={!purchasable} onClick={() => void add(true)} className="btn-gold px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>
         </div>
       </div>
+      {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={product.name} lang={lang} />}
     </div>
   );
 }
@@ -380,6 +406,73 @@ export function WriteReview({ product }: { product: Product }) {
             </div>
           </>
         )}
+    </div>
+  );
+}
+
+
+type GalImg = { url: string; alt?: string; colorName?: string };
+
+/** Fullscreen gallery (Amazon-style): large image, click-to-zoom with
+ *  cursor tracking, prev/next, counter, color caption, thumbnail strip,
+ *  keyboard (Esc/Arrows, RTL-aware). Scroll locked while open. */
+export function GalleryLightbox({ images, index, onClose, onIndex, productName, lang }: { images: GalImg[]; index: number; onClose: () => void; onIndex: (i: number) => void; productName: string; lang: string }) {
+  const [zoomed, setZoomed] = useState(false);
+  const [origin, setOrigin] = useState("50% 50%");
+  const n = images.length;
+  const cur = images[Math.min(index, Math.max(0, n - 1))];
+  const prev = () => { setZoomed(false); onIndex((index - 1 + n) % n); };
+  const next = () => { setZoomed(false); onIndex((index + 1) % n); };
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const rtl = lang === "ar";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") rtl ? prev() : next();
+      else if (e.key === "ArrowLeft") rtl ? next() : prev();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", onKey); };
+  }, [lang, index, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!cur) return null;
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+  return (
+    <div className="fixed inset-0 z-[80] bg-ink/92 backdrop-blur-sm animate-fade-in flex flex-col" role="dialog" aria-modal="true" aria-label={productName}>
+      <div className="flex items-center justify-between p-3 sm:p-4 text-white">
+        <span className="chip bg-white/15 text-white font-extrabold">{index + 1} / {n}</span>
+        <b className="font-display hidden sm:block truncate max-w-md">{productName}</b>
+        <button onClick={onClose} aria-label={lang === "ar" ? "إغلاق" : lang === "en" ? "Close" : "Fermer"} className="icon-btn bg-white/10 hover:bg-white/20 text-white"><X size={19} /></button>
+      </div>
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-12 sm:px-20 pb-2" onClick={() => setZoomed(false)}>
+        <div className="relative max-h-full [@media(pointer:fine)]:cursor-zoom-in"
+          onMouseMove={onMove}
+          onClick={(e) => { e.stopPropagation(); setZoomed(!zoomed); }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cur.url} alt={cur.alt || productName}
+            className="max-h-[68vh] w-auto rounded-2xl shadow-pop transition-transform duration-200 ease-out"
+            style={{ transform: zoomed ? "scale(2.1)" : "scale(1)", transformOrigin: origin }} />
+        </div>
+        {n > 1 && <>
+          <button aria-label={lang === "ar" ? "السابق" : lang === "en" ? "Previous image" : "Image précédente"} onClick={(e) => { e.stopPropagation(); prev(); }} className="absolute top-1/2 -translate-y-1/2 start-2 sm:start-4 icon-btn bg-white/90 shadow-card z-10"><ChevronLeft size={20} className="rtl:rotate-180" /></button>
+          <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={(e) => { e.stopPropagation(); next(); }} className="absolute top-1/2 -translate-y-1/2 end-2 sm:end-4 icon-btn bg-white/90 shadow-card z-10"><ChevronRight size={20} className="rtl:rotate-180" /></button>
+        </>}
+      </div>
+      {cur.colorName && <p className="text-center text-gold font-bold text-sm pb-1">{cur.colorName}</p>}
+      {n > 1 && (
+        <div className="flex justify-center gap-2 px-4 pb-4 overflow-x-auto no-scrollbar">
+          {images.map((g, i) => (
+            <button key={i} onClick={() => { setZoomed(false); onIndex(i); }} aria-label={`${lang === "ar" ? "صورة" : lang === "en" ? "Image" : "Image"} ${i + 1}`} aria-current={i === index ? "true" : undefined}
+              className={"relative w-16 h-12 shrink-0 rounded-lg overflow-hidden border-2 transition " + (i === index ? "border-gold ring-2 ring-gold/40" : "border-white/25 hover:border-white/60")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={g.url} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

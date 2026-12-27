@@ -159,6 +159,24 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
       if (r.error || !r.parent) return err(r.error || "Échec de la commande.");
       return ok({ parent: parentView(loadDB(), r.parent), orders: r.orders, deduplicated: !!r.deduplicated }, r.deduplicated ? 200 : 201);
     }
+    case "site:footer": {
+      // Public, read-only navigation data for the header side drawer + footer:
+      // real departments (with live product counts) and popular products.
+      const verifiedActive = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
+      const prods = db.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId));
+      const countOf = (cid: string) => prods.filter((x) => x.categoryId === cid).length;
+      const imgOf = (x: any) => x.gallery?.[0]?.url || x.images?.[0] || undefined;
+      const categories = db.categories.filter((c) => !c.parentId && c.active !== false).map((c) => {
+        const children = db.categories.filter((s) => s.parentId === c.id && s.active !== false)
+          .map((s) => ({ id: s.id, slug: s.slug, icon: s.icon || "", name: s.name, count: countOf(s.id) }));
+        const count = countOf(c.id) + children.reduce((a, s) => a + s.count, 0);
+        const image = c.image || prods.find((x) => x.categoryId === c.id)?.images?.[0] || children.map((s) => prods.find((x) => x.categoryId === s.id)?.images?.[0]).find(Boolean);
+        return { id: c.id, slug: c.slug, icon: c.icon || "", image, name: c.name, count, children };
+      }).filter((c) => c.count > 0);
+      const popular = [...prods].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views)).slice(0, 6)
+        .map((x) => ({ id: x.id, slug: (x as any).slug || x.id, name: x.name, image: imgOf(x), priceCents: x.priceCents }));
+      return ok({ categories, popular });
+    }
     case "orders:mine": {
       if (!u) {
         const phone = body.phone;

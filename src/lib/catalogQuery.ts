@@ -21,6 +21,8 @@ export interface CatalogQuery {
   minCents?: number;
   maxCents?: number;
   onlyAvailable?: boolean;
+  /** Minimum average rating (1-5); unrated products excluded. */
+  minRating?: number;
   sort?: "relevance" | "priceAsc" | "priceDesc" | "newest" | "best";
   page?: number;
   pageSize?: number;
@@ -84,6 +86,7 @@ export function applyCatalogFilters(
     if (query.minCents != null && p.priceCents < query.minCents) return false;
     if (query.maxCents != null && p.priceCents > query.maxCents) return false;
     if (query.onlyAvailable && productStock(p) === 0) return false;
+    if (query.minRating && !(p.ratingCount > 0 && p.ratingSum / p.ratingCount >= query.minRating)) return false;
     return true;
   });
 
