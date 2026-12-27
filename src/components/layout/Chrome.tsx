@@ -55,12 +55,6 @@ export function Header() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-10 pe-4 py-2.5 text-sm" />
           </div>
         </form>
-        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold">
-          <Link href="/" className="nav-link hover:text-pine transition-colors">{t.home}</Link>
-          <Link href="/shop" className="nav-link hover:text-pine transition-colors">{t.shop}</Link>
-          <Link href="/stores" className="nav-link hover:text-pine transition-colors">{t.stores}</Link>
-          <Link href="/sell" className="nav-link hover:text-pine text-clay transition-colors">{t.sell}</Link>
-        </nav>
         <div className="flex items-center gap-1 sm:gap-2 ms-auto">
           <div className="relative hidden md:block">
             <button className="p-2 rounded-full hover:bg-sand inline-flex items-center gap-1 text-sm font-bold" onClick={() => setShowN(!showN)}><Globe size={18} />{lang.toUpperCase()}</button>
@@ -90,10 +84,7 @@ export function Header() {
                 <button onClick={logout} className="block w-full text-start px-3 py-2 rounded-lg hover:bg-red-50 text-red-700 font-semibold">{t.logout2}</button>
               </div>}
             </div>
-          ) : (
-            <span className="flex gap-2"><Link href="/login" className="hidden sm:inline rounded-full px-3 py-2 text-sm font-bold hover:bg-sand">{t.login}</Link><Link href="/register" className="rounded-full bg-pine text-white px-3 py-2 text-sm font-bold hover:bg-pine2">{t.register}</Link></span>
-          )}
-          <button className="lg:hidden p-2" aria-label={t.shop} onClick={() => router.push("/shop")}><Menu size={20} /></button>
+          ) : null}
         </div>
       </div>
       <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
