@@ -40,11 +40,7 @@ export function Header() {
   const rmItem = async (item: any) => { try { await api("cart:remove", { productId: item.productId, variantId: item.variantId }); await loadCart(); await refreshCart(); } catch {} };
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
-      <div className="bg-pine text-white text-center text-[12px] py-1.5 px-3">{t.demoBanner}</div>
       <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
-        <button onClick={() => setMenuOpen(true)} aria-label={t.allMenu} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-2 text-sm font-extrabold hover:border-pine hover:text-pine transition active:scale-95 shrink-0">
-          <Menu size={18} /> <span className="hidden md:inline">{t.allMenu}</span>
-        </button>
         <Link href="/" className="flex items-center gap-2 shrink-0">
           <span className="grid place-items-center w-10 h-10 rounded-2xl bg-pine text-white font-display font-black text-xl">C<span className="text-gold -ms-1">.</span></span>
           <span className="leading-none"><span className="font-display font-black text-2xl tracking-tight">Catch</span><span className="block text-[10px] tracking-[0.18em] text-stone-500 uppercase">Tanger · Maroc</span></span>
@@ -87,6 +83,19 @@ export function Header() {
           ) : null}
         </div>
       </div>
+      {/* Amazon-style sub-navbar */}
+      <nav aria-label={t.allMenu} className="bg-ink text-white">
+        <div className="mx-auto max-w-7xl px-2 sm:px-4 flex items-center gap-0.5 overflow-x-auto no-scrollbar text-[13px] font-semibold">
+          <button onClick={() => setMenuOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 active:scale-95 transition shrink-0 font-extrabold">
+            <Menu size={16} /> {t.allMenu}
+          </button>
+          <Link href="/legal/reclamations-support" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navService}</Link>
+          <Link href="/shop?sort=best" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navDeals}</Link>
+          <Link href="/stores" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.stores}</Link>
+          <Link href="/legal/paiement" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.navGiftCards}</Link>
+          <Link href="/sell" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.sell}</Link>
+        </div>
+      </nav>
       <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
         <div className="relative flex-1"><Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-9 pe-3 py-2 text-sm" /></div>
       </form>
@@ -246,4 +255,3 @@ export function Footer() {
     </footer>
   );
 }
-export function DemoBannerWide() { const { t } = useApp(); return <div className="rounded-xl bg-gold/15 border border-gold/40 text-yellow-900 text-xs font-semibold px-3 py-2">{t.demoBanner}</div>; }
