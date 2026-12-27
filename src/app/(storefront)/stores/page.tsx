@@ -24,7 +24,7 @@ export default function StoresPage({ searchParams }: { searchParams: { q?: strin
       <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((m) => (
           <Link key={m.id} href={"/store/" + m.slug} className="rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover">
-            <div className="h-32 bg-sand overflow-hidden">{m.cover ? <img src={m.cover} className="h-full w-full object-cover" alt="" /> : <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=60" className="h-full w-full object-cover" alt="" />}</div>
+            <div className="h-32 bg-sand overflow-hidden">{m.cover ? <img src={m.cover} className="h-full w-full object-cover" alt="" /> : <img src="/img/covers/medina-crafts-tanger.jpg" className="h-full w-full object-cover" alt="" />}</div>
             <div className="p-4">
               <p className="font-extrabold text-lg">{m.name}</p><div className="mt-1"><VerifiedBadge merchant={m} /></div>
               <p className="text-xs text-stone-500 mt-1">{sellerTypeLabel(m.type, lang)} · {m.category} · {m.city} — {m.district}</p>

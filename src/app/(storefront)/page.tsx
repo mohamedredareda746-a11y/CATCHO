@@ -34,15 +34,15 @@ export default function Home() {
   const subCats = db.categories.filter((c) => c.parentId && c.active !== false);
   const scopeCount = (cid: string) => products.filter((p) => p.categoryId === cid || db.categories.find((c) => c.id === p.categoryId)?.parentId === cid).length;
   const CAT_FALLBACK: Record<string, string> = {
-    electronique: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=70",
-    mode: "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=900&q=70",
-    maison: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=70",
-    cosmetique: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=70",
-    terroir: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=70",
-    artisanat: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=70",
+    electronique: "/img/categories/electronique.jpg",
+    mode: "/img/categories/mode.jpg",
+    maison: "/img/categories/maison.jpg",
+    cosmetique: "/img/categories/cosmetique.jpg",
+    terroir: "/img/categories/terroir.jpg",
+    artisanat: "/img/categories/artisanat.jpg",
   };
   const FALLBACK_IMG = CAT_FALLBACK.electronique;
-  const STORE_FALLBACK = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=70";
+  const STORE_FALLBACK = "/img/covers/medina-crafts-tanger.jpg";
   const catImage = (c: any): string | undefined =>
     c.image ||
     products.find((x) => x.categoryId === c.id)?.images[0] ||

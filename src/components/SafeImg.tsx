@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * Plain <img> (absolutely positioned to fill its relative parent) with a
- * graceful fallback: if the source fails to load, swap to a known-good
- * fallback photo instead of leaving a broken tile.
+ * Image with graceful fallback: if the source fails (dead link, blocked
+ * host), swap to a known-good fallback photo instead of leaving a blank
+ * tile. Also checks on mount, because an <img> can fail before hydration
+ * attaches onError.
  */
 export function SafeImg({
   src,
@@ -21,9 +22,15 @@ export function SafeImg({
   eager?: boolean;
 }) {
   const [s, setS] = useState(src);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0 && s !== fallback) setS(fallback);
+  }, [s, fallback]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={ref}
       src={s}
       alt={alt}
       loading={eager ? "eager" : "lazy"}

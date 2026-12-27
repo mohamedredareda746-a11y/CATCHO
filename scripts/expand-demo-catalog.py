@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# NOTE: imagery was later localized under public/img/ (see scripts/localize-images.py).
 """Expand the demo catalog so the homepage can render 40+ unique cards.
 
 Tops up each subcategory to >=6 products and each top-level category to >=5
