@@ -1,0 +1,22 @@
+node_modules/
+.next/
+data/db.json
+.env*.local
+*.log
+
+*.tsbuildinfo
+
+public/uploads/*
+!public/uploads/.gitkeep
+data/uploads/
+
+# Pilot environments & backups (never commit)
+.env
+.env.staging
+.env.production
+data-staging/
+backups/
+.p8state.json
+.p9state.json
+p9test.py
+.next-prod/
