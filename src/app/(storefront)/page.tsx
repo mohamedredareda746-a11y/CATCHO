@@ -1,34 +1,33 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
-import { catalog, catName } from "@/lib/server";
+import { catalog, catName, ratingOf } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
 import { ProductCard } from "@/components/ui";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
-import { Reveal, Stagger, Parallax } from "@/components/ui/anim";
-import { MediaShowcase, SectionDivider } from "@/components/ui/MediaShowcase";
+import { Reveal, Stagger } from "@/components/ui/anim";
 
 export const dynamic = "force-dynamic";
+
+type Tile = { label: string; img?: string; href: string };
+type Card = { title: string; href: string; tiles: Tile[] };
 
 export default function Home() {
   const cityCookie = cookies().get("catch_city")?.value;
   const nearbyCity = cityCookie ? decodeURIComponent(cityCookie) : "Tanger";
-  const { db, merchants, products, ranked, sponsored, lang } = catalog();
+  const { db, merchants, products, ranked, lang } = catalog();
   const t = DICTS[lang];
-  const trending = [...products].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views)).slice(0, 4);
-  const featured = products.filter((p) => p.featured).slice(0, 4);
+
+  const byPopularity = [...products].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views));
+  const trending = byPopularity.slice(0, 4);
   const newest = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4);
+  const topRated = [...products].filter((p) => ratingOf(p) > 0).sort((a, b) => ratingOf(b) - ratingOf(a)).slice(0, 4);
   const recommended = ranked.slice(0, 8);
   const stores = db.merchants
     .filter((m) => m.status === "active" && m.verificationStatus === "verified")
     .sort((a, b) => ((b.city.toLowerCase() === nearbyCity.toLowerCase() ? 1 : 0) - (a.city.toLowerCase() === nearbyCity.toLowerCase() ? 1 : 0)))
     .slice(0, 4);
   const brands = db.merchants.filter((m) => m.labels.includes("brand_verified") && m.verificationStatus === "verified");
-  const showcaseItems = [...products]
-    .filter((p) => p.gallery?.[0]?.url || p.images[0])
-    .sort((a, b) => b.salesCount - a.salesCount)
-    .slice(0, 10)
-    .map((p) => ({ href: "/product/" + (p.slug || p.id), image: (p.gallery?.[0]?.url || p.images[0]) as string, name: p.name, priceCents: p.priceCents, alt: p.gallery?.[0]?.alt || p.name }));
 
   const topCats = db.categories.filter((c) => !c.parentId && c.active !== false);
   const scopeCount = (cid: string) => products.filter((p) => p.categoryId === cid || db.categories.find((c) => c.id === p.categoryId)?.parentId === cid).length;
@@ -46,121 +45,146 @@ export default function Home() {
     products.find((x) => db.categories.find((y) => y.id === x.categoryId)?.parentId === c.id)?.images[0] ||
     CAT_FALLBACK[c.slug] ||
     (c.parentId ? CAT_FALLBACK[db.categories.find((x) => x.id === c.parentId)?.slug || ""] : undefined);
-  const Section = ({ title, href, children, variant = "up" }: any) => (
-    <section className="mt-12">
-      <Reveal variant={variant}>
-        <div className="flex items-end justify-between gap-3"><h2 className="section-title">{title}</h2>{href && <Link href={href} className="text-sm font-bold text-pine inline-flex items-center gap-1 shrink-0 hover:gap-2 transition-all">{t.shop} <ArrowRight size={15} className="rtl:rotate-180" /></Link>}</div>
-        <div className="mt-4">{children}</div>
-      </Reveal>
-    </section>
-  );
+
+  const short = (s: string, n = 24) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+  const imgOf = (p: any): string | undefined => p.gallery?.[0]?.url || p.images?.[0];
+  const prodTile = (p: any): Tile => ({ label: short(p.name), img: imgOf(p), href: "/product/" + (p.slug || p.id) });
+  const merchantImg = (m: any): string =>
+    m.cover ||
+    products.find((p) => p.merchantId === m.id && imgOf(p))?.images?.[0] ||
+    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=60";
+  const merchantTile = (m: any): Tile => ({ label: short(m.name.replace(/^Demo\s—\s/, "")), img: merchantImg(m), href: "/store/" + m.slug });
+
+  // "Deals under X" — X from the real price distribution (30th percentile)
+  const prices = products.map((p) => p.priceCents).sort((a, b) => a - b);
+  const dealCents = prices.length ? prices[Math.floor(prices.length * 0.3)] : 20000;
+  const dealMax = Math.max(50, Math.round(dealCents / 100 / 10) * 10);
+  const dealTiles = products.filter((p) => p.priceCents <= dealMax * 100).sort((a, b) => a.priceCents - b.priceCents).slice(0, 4);
+  const dealLabel = `${t.under} ${dealMax} ${t.currency}`;
+
+  const catCard = (c: any): Card => {
+    const subs = db.categories.filter((x) => x.parentId === c.id && x.active !== false);
+    const tiles: Tile[] = subs.slice(0, 4).map((s) => ({ label: catName(s.name, lang), img: catImage(s), href: "/shop?category=" + s.id }));
+    if (tiles.length < 4) {
+      const inCat = byPopularity.filter((p) => p.categoryId === c.id || db.categories.find((x) => x.id === p.categoryId)?.parentId === c.id);
+      for (const p of inCat) { if (tiles.length >= 4) break; tiles.push(prodTile(p)); }
+    }
+    if (tiles.length < 4) for (const p of byPopularity) { if (tiles.length >= 4) break; tiles.push(prodTile(p)); }
+    return { title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles };
+  };
+  const prodCard = (title: string, href: string, list: any[]): Card => ({ title, href, tiles: list.slice(0, 4).map(prodTile) });
+
+  const cards: Card[] = ([
+    topCats[0] ? catCard(topCats[0]) : undefined,
+    trending.length ? prodCard(t.bestSellers, "/shop?sort=best", trending) : undefined,
+    topCats[1] ? catCard(topCats[1]) : undefined,
+    dealTiles.length ? prodCard(dealLabel, "/shop?max=" + dealMax, dealTiles) : undefined,
+    newest.length ? prodCard(t.newArrivals, "/shop?sort=newest", newest) : undefined,
+    topCats[2] ? catCard(topCats[2]) : undefined,
+    topRated.length ? prodCard(t.bestRated, "/shop?rating=4", topRated) : undefined,
+    topCats[3] ? catCard(topCats[3]) : undefined,
+    stores.length ? { title: t.localStores, href: "/stores", tiles: stores.map(merchantTile) } : undefined,
+    topCats[4] ? catCard(topCats[4]) : undefined,
+    recommended.length ? prodCard(t.recommended, "/shop", recommended) : undefined,
+    topCats[5] ? catCard(topCats[5]) : undefined,
+    brands.length ? { title: t.featuredBrands, href: "/stores", tiles: brands.slice(0, 4).map(merchantTile) } : undefined,
+    ...topCats.slice(6).map(catCard),
+  ] as (Card | undefined)[]).filter((c): c is Card => !!c && c.tiles.length > 0).slice(0, 16);
+
+  const quickTiles: Tile[] = ([
+    dealTiles[0] ? { label: dealLabel, img: imgOf(dealTiles[0]), href: "/shop?max=" + dealMax } : undefined,
+    trending[0] ? { label: t.bestSellers, img: imgOf(trending[0]), href: "/shop?sort=best" } : undefined,
+    newest[0] ? { label: t.newArrivals, img: imgOf(newest[0]), href: "/shop?sort=newest" } : undefined,
+    topRated[0] ? { label: t.bestRated, img: imgOf(topRated[0]), href: "/shop?rating=4" } : undefined,
+    ...topCats.slice(0, 4).map((c) => ({ label: catName(c.name, lang), img: catImage(c), href: "/shop?category=" + c.id })),
+    stores[0] ? { label: t.localStores, img: merchantImg(stores[0]), href: "/stores" } : undefined,
+  ] as (Tile | undefined)[]).filter((x): x is Tile => !!x);
+
+  const heroImg = trending[0] ? imgOf(trending[0]) : undefined;
 
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 pb-4">
-      {/* HERO — image cards only */}
-      <section className="mt-6 rounded-[2rem] overflow-hidden bg-ink relative fade-up">
-        <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
-          <Parallax speed={0.28} className="absolute -top-20 -start-16"><div className="h-64 w-64 rounded-full bg-pine2/35 blur-3xl" /></Parallax>
-          <Parallax speed={0.18} className="absolute -bottom-24 end-1/3"><div className="h-72 w-72 rounded-full bg-gold/20 blur-3xl" /></Parallax>
-        </div>
-        <div className="relative grid grid-cols-2 md:grid-cols-4 grid-rows-2 gap-3 p-3 sm:p-4 h-[320px] sm:h-[360px]">
-          <Link href="/shop" className="group relative col-span-1 md:col-span-2 row-span-2 overflow-hidden rounded-3xl border border-white/15 card-shine focus-visible:ring-2 focus-visible:ring-gold">
-            <Parallax speed={0.13} className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1100&q=70" alt={t.shop} className="h-full w-full object-cover scale-[1.15] transition duration-700 group-hover:scale-[1.22]" />
-            </Parallax>
-            <span className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent" />
-            <span className="absolute bottom-3 start-3 chip bg-white/92 text-ink shadow-card font-extrabold">{t.shopNow} →</span>
-          </Link>
-          {topCats.slice(0, 4).map((c, i) => {
-            const img = catImage(c);
-            return (
-              <Link key={c.id} href={"/shop?category=" + c.id} className={"group relative overflow-hidden rounded-3xl border border-white/15 card-shine focus-visible:ring-2 focus-visible:ring-gold" + (i > 1 ? " hidden md:block" : "")}>
-                {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} loading="lazy" className="absolute inset-0 h-full w-full object-cover scale-[1.12] transition duration-700 group-hover:scale-[1.2]" />
-                  : <span className="absolute inset-0 grid place-items-center bg-pine/30 text-5xl">{c.icon}</span>}
-                <span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
-                <span className="absolute bottom-3 start-3 chip bg-white/92 text-ink shadow-card font-bold">{catName(c.name, lang)}</span>
-              </Link>
-            );
-          })}
-        </div>
+      {/* PROMO BANNERS — big image tiles */}
+      <section className="mt-4 sm:mt-6 flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 fade-up">
+        <Link href="/shop?sort=best" className="group relative shrink-0 snap-start w-[78%] sm:w-[44%] lg:w-auto lg:flex-1 h-44 sm:h-52 rounded-3xl overflow-hidden bg-pine shadow-card card-shine focus-visible:ring-2 focus-visible:ring-gold">
+          {heroImg ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={heroImg} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-700 group-hover:scale-105" /> : null}
+          <span className="absolute inset-0 bg-gradient-to-tr from-pine via-pine/45 to-transparent" />
+          <span className="absolute top-3 end-3 chip bg-white/92 text-pine shadow-card font-extrabold inline-flex items-center gap-1">{t.shopNow} <ArrowRight size={13} className="rtl:rotate-180" /></span>
+          <span className="absolute bottom-4 start-4 end-4">
+            <span className="block font-display text-2xl font-black text-white leading-tight drop-shadow">{t.navDeals}</span>
+            <span className="block text-sm text-white/85 mt-0.5">{t.saveNow}</span>
+          </span>
+        </Link>
+        {topCats.slice(0, 4).map((c) => {
+          const img = catImage(c);
+          return (
+            <Link key={c.id} href={"/shop?category=" + c.id} className="group relative shrink-0 snap-start w-[62%] sm:w-[36%] lg:w-auto lg:flex-1 h-44 sm:h-52 rounded-3xl overflow-hidden bg-sand shadow-card card-shine focus-visible:ring-2 focus-visible:ring-gold">
+              {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                : <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{c.icon}</span>}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent p-4 pt-10">
+                <span className="block text-white font-display font-black text-lg leading-tight drop-shadow">{catName(c.name, lang)}</span>
+                <span className="block text-[11px] font-bold text-white/85 mt-0.5">{scopeCount(c.id)} · {t.results}</span>
+              </span>
+            </Link>
+          );
+        })}
       </section>
 
-      {/* CATEGORIES */}
-      <Section title={t.categories}>
-        <Stagger className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" variant="scale">
-          {topCats.map((c) => {
-            const img = catImage(c);
-            return (
-              <div key={c.id} className="h-full flex flex-col rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover card-shine group">
-                <Link href={"/shop?category=" + c.id} className="relative block aspect-[16/10] overflow-hidden bg-sand focus-visible:ring-2 focus-visible:ring-pine">
-                  {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-                    : <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{c.icon}</span>}
-                  <span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
-                  <span className="absolute bottom-3 start-3 end-3 flex items-end justify-between gap-2">
-                    <span className="text-white font-display font-black text-lg leading-tight drop-shadow">{catName(c.name, lang)}</span>
-                    <span className="chip bg-white/92 text-ink shadow-card shrink-0">{scopeCount(c.id)} · {t.results}</span>
-                  </span>
-                </Link>
+      {/* QUICK TILES — deals & shortcuts */}
+      <section className="mt-4 flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
+        {quickTiles.map((qt, i) => (
+          <Link key={i} href={qt.href} className="group shrink-0 w-24 text-center rounded-2xl focus-visible:ring-2 focus-visible:ring-pine">
+            <span className="block h-[68px] rounded-2xl overflow-hidden bg-sand border border-line shadow-card">
+              {qt.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={qt.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+                : <span className="h-full grid place-items-center text-xl">🛍️</span>}
+            </span>
+            <span className="block mt-1.5 text-[11px] font-bold text-stone-600 truncate group-hover:text-pine">{qt.label}</span>
+          </Link>
+        ))}
+      </section>
+
+      {/* CARD GRID — category & theme cards with 2×2 image tiles */}
+      <section className="mt-6">
+        <Stagger className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="up">
+          {cards.map((card, i) => (
+            <article key={i} className="h-full rounded-3xl bg-white border border-line shadow-card p-4 flex flex-col card-hover">
+              <Link href={card.href} className="group/title flex items-center justify-between gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-pine">
+                <h3 className="font-extrabold text-[15px] leading-tight truncate">{card.title}</h3>
+                <ChevronRight size={18} className="text-pine shrink-0 transition-transform group-hover/title:translate-x-0.5 rtl:-scale-x-100" />
+              </Link>
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 flex-1">
+                {card.tiles.map((tile, j) => (
+                  <Link key={j} href={tile.href} className="group/tile min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-pine">
+                    <span className="block aspect-[4/3] rounded-2xl overflow-hidden bg-sand">
+                      {tile.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={tile.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover/tile:scale-105" />
+                        : <span className="h-full grid place-items-center text-2xl text-pine/50">✦</span>}
+                    </span>
+                    <span className="block mt-1 text-xs text-stone-600 truncate group-hover/tile:text-pine">{tile.label}</span>
+                  </Link>
+                ))}
               </div>
-            );
-          })}
-        </Stagger>
-      </Section>
-
-      {/* MEDIA SHOWCASE — real catalog imagery, section-transition band */}
-      <div className="mt-14">
-        <Reveal variant="blur">
-          <SectionDivider className="text-pine/15" />
-          <MediaShowcase items={showcaseItems} title={t.showcaseTitle} ctaLabel={t.shop} ctaHref="/shop" />
-          <SectionDivider flip className="text-pine/15" />
-        </Reveal>
-      </div>
-
-      <Section title={t.trending} href="/shop?sort=best" variant="blur">
-        {trending.length ? <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{trending.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}</Stagger> : <p className="text-stone-500">{t.noProducts}</p>}
-      </Section>
-
-      {/* FEATURED BRANDS */}
-      {brands.length > 0 && <Section title={t.featuredBrands} href="/stores">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {brands.map((m) => (
-            <Link key={m.id} href={"/store/" + m.slug} className="group min-w-[230px] block rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover card-shine">
-              <div className="relative h-32 bg-sand overflow-hidden">{m.cover ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={m.cover} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" alt="" loading="lazy" /> : <div className="h-full grid place-items-center font-display font-black text-3xl text-pine">{m.name.replace(/^Demo\s—\s/, "")[0]}</div>}</div>
-              <div className="p-3 flex items-center justify-between gap-2"><p className="font-bold text-sm truncate">{m.name}</p><span className="text-[11px] text-stone-400 shrink-0">{m.city}</span></div>
-            </Link>
-          ))}
-        </div>
-      </Section>}
-
-      <Section title={t.localStores + " — " + nearbyCity} href="/stores" variant="left">
-        <Stagger className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="left">
-          {stores.map((m) => (
-            <Link key={m.id} href={"/store/" + m.slug} className="rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover">
-              <div className="h-28 bg-sand overflow-hidden">{m.cover ? <img src={m.cover} className="h-full w-full object-cover" alt="" /> : <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=60" className="h-full w-full object-cover" alt="" />}</div>
-              <div className="p-3 flex items-center justify-between gap-2"><p className="font-bold text-sm truncate">{m.name}</p><p className="text-[11px] font-bold text-pine shrink-0">{products.filter((p) => p.merchantId === m.id).length} · {t.results} — {m.city}</p></div>
-            </Link>
+              <Link href={card.href} className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-pine underline-offset-2 hover:underline">
+                {t.shopNow} <ArrowRight size={13} className="rtl:rotate-180" />
+              </Link>
+            </article>
           ))}
         </Stagger>
-      </Section>
+      </section>
 
-      <Section title={t.newArrivals} href="/shop?sort=newest" variant="right">
-        <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="scale">{newest.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}</Stagger>
-      </Section>
-
-      {sponsored.length > 0 && (
-        <Section title={t.sponsored} href="/shop">
-          <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{sponsored.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} sponsored compact />)}</Stagger>
-        </Section>
+      {/* RECOMMENDED PRODUCTS */}
+      {recommended.length > 0 && (
+        <section className="mt-12">
+          <Reveal variant="blur">
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="section-title">{t.recommended}</h2>
+              <Link href="/shop" className="text-sm font-bold text-pine inline-flex items-center gap-1 shrink-0 hover:gap-2 transition-all">{t.shop} <ArrowRight size={15} className="rtl:rotate-180" /></Link>
+            </div>
+            <Stagger className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="blur">
+              {recommended.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}
+            </Stagger>
+          </Reveal>
+        </section>
       )}
-
-      <Section title={t.featured} href="/shop" variant="blur">
-        <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="blur">{featured.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}</Stagger>
-      </Section>
-
-      <Section title={t.recommended}>
-        <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{recommended.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}</Stagger>
-      </Section>
 
       <RecentlyViewed merchants={Object.fromEntries([...merchants.entries()].map(([k, v]) => [k, v]))} />
     </div>
