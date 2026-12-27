@@ -2,15 +2,17 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
 import { catalog, catName, ratingOf } from "@/lib/server";
+import { sellerTypeLabel } from "@/lib/logic";
 import { DICTS } from "@/lib/i18n";
 import { ProductCard } from "@/components/ui";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
+import { SafeImg } from "@/components/SafeImg";
 import { Reveal, Stagger } from "@/components/ui/anim";
 
 export const dynamic = "force-dynamic";
 
-type Tile = { label: string; img?: string; href: string };
-type Card = { title: string; href: string; tiles: Tile[] };
+type Tile = { label: string; img?: string; href: string; fallback: string };
+type Card = { title: string; href: string; tiles: Tile[]; big?: boolean };
 
 export default function Home() {
   const cityCookie = cookies().get("catch_city")?.value;
@@ -19,17 +21,17 @@ export default function Home() {
   const t = DICTS[lang];
 
   const byPopularity = [...products].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views));
-  const trending = byPopularity.slice(0, 4);
-  const newest = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4);
-  const topRated = [...products].filter((p) => ratingOf(p) > 0).sort((a, b) => ratingOf(b) - ratingOf(a)).slice(0, 4);
-  const recommended = ranked.slice(0, 8);
+  const newestAll = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  const ratedList = products.filter((p) => ratingOf(p) > 0).sort((a, b) => ratingOf(b) - ratingOf(a));
   const stores = db.merchants
     .filter((m) => m.status === "active" && m.verificationStatus === "verified")
     .sort((a, b) => ((b.city.toLowerCase() === nearbyCity.toLowerCase() ? 1 : 0) - (a.city.toLowerCase() === nearbyCity.toLowerCase() ? 1 : 0)))
     .slice(0, 4);
   const brands = db.merchants.filter((m) => m.labels.includes("brand_verified") && m.verificationStatus === "verified");
+  const verifiedMerchants = db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified");
 
   const topCats = db.categories.filter((c) => !c.parentId && c.active !== false);
+  const subCats = db.categories.filter((c) => c.parentId && c.active !== false);
   const scopeCount = (cid: string) => products.filter((p) => p.categoryId === cid || db.categories.find((c) => c.id === p.categoryId)?.parentId === cid).length;
   const CAT_FALLBACK: Record<string, string> = {
     electronique: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=70",
@@ -39,6 +41,8 @@ export default function Home() {
     terroir: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=70",
     artisanat: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=70",
   };
+  const FALLBACK_IMG = CAT_FALLBACK.electronique;
+  const STORE_FALLBACK = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=70";
   const catImage = (c: any): string | undefined =>
     c.image ||
     products.find((x) => x.categoryId === c.id)?.images[0] ||
@@ -46,68 +50,189 @@ export default function Home() {
     CAT_FALLBACK[c.slug] ||
     (c.parentId ? CAT_FALLBACK[db.categories.find((x) => x.id === c.parentId)?.slug || ""] : undefined);
 
+  const catById = new Map(db.categories.map((c) => [c.id, c]));
+  const cn = (cid?: string) => {
+    const c = cid ? catById.get(cid) : undefined;
+    return c ? catName(c.name, lang) : "";
+  };
+  const fbForCat = (cid?: string) => {
+    const c = cid ? catById.get(cid) : undefined;
+    const top = c?.parentId ? catById.get(c.parentId) : c;
+    return (top && CAT_FALLBACK[top.slug]) || FALLBACK_IMG;
+  };
   const short = (s: string, n = 24) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
-  const imgOf = (p: any): string | undefined => p.gallery?.[0]?.url || p.images?.[0];
-  const prodTile = (p: any): Tile => ({ label: short(p.name), img: imgOf(p), href: "/product/" + (p.slug || p.id) });
-  const merchantImg = (m: any): string =>
-    m.cover ||
-    products.find((p) => p.merchantId === m.id && imgOf(p))?.images?.[0] ||
-    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=60";
-  const merchantTile = (m: any): Tile => ({ label: short(m.name.replace(/^Demo\s—\s/, "")), img: merchantImg(m), href: "/store/" + m.slug });
+  const imgOf = (p: any): string | undefined => p?.gallery?.[0]?.url || p?.images?.[0];
+  const scopeProducts = (cid: string) => byPopularity.filter((p) => p.categoryId === cid || catById.get(p.categoryId)?.parentId === cid);
 
-  // "Deals under X" — X from the real price distribution (30th percentile)
+  // ---- unique-image allocation: a photo (and product) is shown in ONE card tile only ----
+  const usedImg = new Set<string>();
+  const usedProd = new Set<string>();
+  const take = (url?: string | null): string | undefined => {
+    if (url && !usedImg.has(url)) { usedImg.add(url); return url; }
+    return undefined;
+  };
+  const prodTile = (p: any): Tile | undefined => {
+    if (!p || usedProd.has(p.id)) return undefined;
+    const u = take(imgOf(p));
+    if (!u) return undefined;
+    usedProd.add(p.id);
+    return { label: short(p.name), img: u, href: "/product/" + (p.slug || p.id), fallback: fbForCat(p.categoryId) };
+  };
+  const fill = (tiles: Tile[], list: any[], target: number) => {
+    for (const p of list) { if (tiles.length >= target) break; const t = prodTile(p); if (t) tiles.push(t); }
+  };
+  const genericFill = (tiles: Tile[], target: number) => {
+    for (const p of byPopularity) {
+      if (tiles.length >= target) break;
+      if (usedProd.has(p.id)) continue;
+      const u = take(imgOf(p));
+      if (!u) continue;
+      usedProd.add(p.id);
+      tiles.push({ label: short(cn(p.categoryId) || p.name), img: u, href: "/shop?category=" + p.categoryId, fallback: fbForCat(p.categoryId) });
+    }
+  };
+  const merchTile = (m: any): Tile | undefined => {
+    let u = take(m.cover);
+    if (!u) {
+      const p = products.find((x) => x.merchantId === m.id && imgOf(x) && !usedImg.has(imgOf(x) as string));
+      if (p) { u = take(imgOf(p)); if (u) usedProd.add(p.id); }
+    }
+    return u ? { label: short(m.name.replace(/^Demo\s—\s/, "")), img: u, href: "/store/" + m.slug, fallback: STORE_FALLBACK } : undefined;
+  };
+  const mk = (title: string, href: string, list: any[], target = 2): Card | null => {
+    const tiles: Tile[] = [];
+    fill(tiles, list, target);
+    genericFill(tiles, target);
+    return tiles.length ? { title, href, tiles } : null;
+  };
+  const merchCard = (title: string, href: string, list: any[], prods?: any[]): Card | null => {
+    const tiles: Tile[] = [];
+    for (const m of list) { if (tiles.length >= 2) break; const t = merchTile(m); if (t) tiles.push(t); }
+    if (prods?.length) fill(tiles, prods, 2);
+    genericFill(tiles, 2);
+    return tiles.length ? { title, href, tiles } : null;
+  };
+
+  // ---- banner allocation (first claim on images) ----
+  const heroProd = byPopularity[0];
+  const heroImg = heroProd ? take(imgOf(heroProd)) : undefined;
+  if (heroProd && heroImg) usedProd.add(heroProd.id);
+  const bannerCats = topCats.slice(0, 4).map((c) => ({ c, img: take(catImage(c)) || catImage(c) }));
+
+  // ---- structural cards: top categories (big 2×2) ----
+  const topCards: (Card | null)[] = topCats.map((c) => {
+    const tiles: Tile[] = [];
+    for (const s of subCats.filter((x) => x.parentId === c.id)) {
+      if (tiles.length >= 2) break;
+      const u = take(s.image) || take(catImage(s));
+      if (u) tiles.push({ label: catName(s.name, lang), img: u, href: "/shop?category=" + s.id, fallback: fbForCat(c.id) });
+    }
+    fill(tiles, scopeProducts(c.id), 2);
+    genericFill(tiles, 2);
+    return tiles.length ? { title: cn(c.id), href: "/shop?category=" + c.id, tiles } : null;
+  });
+  const subCards: (Card | null)[] = subCats.map((s) => {
+    const tiles: Tile[] = [];
+    fill(tiles, byPopularity.filter((p) => p.categoryId === s.id), 2);
+    genericFill(tiles, 2);
+    return tiles.length ? { title: cn(s.id), href: "/shop?category=" + s.id, tiles } : null;
+  });
+
+  // ---- global theme cards ----
   const prices = products.map((p) => p.priceCents).sort((a, b) => a - b);
   const dealCents = prices.length ? prices[Math.floor(prices.length * 0.3)] : 20000;
   const dealMax = Math.max(50, Math.round(dealCents / 100 / 10) * 10);
-  const dealTiles = products.filter((p) => p.priceCents <= dealMax * 100).sort((a, b) => a.priceCents - b.priceCents).slice(0, 4);
   const dealLabel = `${t.under} ${dealMax} ${t.currency}`;
+  const dealList = [...products].filter((p) => p.priceCents <= dealMax * 100).sort((a, b) => a.priceCents - b.priceCents);
+  const qOf = (f: number) => Math.max(10, Math.round(prices[Math.min(prices.length - 1, Math.floor(prices.length * f))] / 1000) * 10);
+  const b1 = qOf(0.25);
+  let b2 = qOf(0.5), b3 = qOf(0.75);
+  if (b2 <= b1) b2 = b1 + 50;
+  if (b3 <= b2) b3 = b2 + 50;
+  const inBand = (lo: number, hi?: number) => byPopularity.filter((p) => p.priceCents >= lo * 100 && (hi == null || p.priceCents < hi * 100));
 
-  const catCard = (c: any): Card => {
-    const subs = db.categories.filter((x) => x.parentId === c.id && x.active !== false);
-    const tiles: Tile[] = subs.slice(0, 4).map((s) => ({ label: catName(s.name, lang), img: catImage(s), href: "/shop?category=" + s.id }));
-    if (tiles.length < 4) {
-      const inCat = byPopularity.filter((p) => p.categoryId === c.id || db.categories.find((x) => x.id === p.categoryId)?.parentId === c.id);
-      for (const p of inCat) { if (tiles.length >= 4) break; tiles.push(prodTile(p)); }
+  const TYPE_ORDER = ["physical_store", "online_brand", "manufacturer", "producer_creator", "authorized_distributor"];
+  const typeCards = TYPE_ORDER
+    .filter((ty) => verifiedMerchants.some((m) => m.type === ty))
+    .map((ty) => mk(sellerTypeLabel(ty, lang), "/shop?type=" + ty, byPopularity.filter((p) => merchants.get(p.merchantId)?.type === ty)));
+  const cities = [...new Set(verifiedMerchants.map((m) => m.city))];
+  const cityCards = cities.map((city) => {
+    const ms = verifiedMerchants.filter((m) => m.city === city);
+    return merchCard(city, "/shop?city=" + encodeURIComponent(city), ms, byPopularity.filter((p) => ms.some((m) => m.id === p.merchantId)));
+  });
+
+  const globalCards: (Card | null)[] = [
+    mk(t.bestSellers, "/shop?sort=best", byPopularity),
+    mk(dealLabel, "/shop?max=" + dealMax, dealList),
+    mk(t.newArrivals, "/shop?sort=newest", newestAll),
+    mk(t.bestRated, "/shop?rating=4", ratedList),
+    mk(t.recommended, "/shop", ranked),
+    mk(`${b1}–${b2} ${t.currency}`, `/shop?min=${b1}&max=${b2}`, inBand(b1, b2)),
+    mk(`${b2}–${b3} ${t.currency}`, `/shop?min=${b2}&max=${b3}`, inBand(b2, b3)),
+    mk(`${b3}+ ${t.currency}`, `/shop?min=${b3}`, inBand(b3)),
+    mk("★ 4.5+", "/shop?rating=4.5", ratedList.filter((p) => ratingOf(p) >= 4.5)),
+    ...typeCards,
+    ...cityCards,
+    merchCard(t.localStores, "/stores", stores),
+    merchCard(t.featuredBrands, "/stores", brands),
+  ];
+
+  // ---- reserve the bottom rail's products before per-category themes claim the pool ----
+  const rail: any[] = ranked.filter((p) => !usedProd.has(p.id)).slice(0, 4);
+  for (const p of ranked) { if (rail.length >= 4) break; if (!rail.includes(p)) rail.push(p); }
+  for (const p of rail) { usedProd.add(p.id); take(imgOf(p)); }
+
+  // ---- per-category themes ----
+  const perCatBest: (Card | null)[] = topCats.map((c) =>
+    mk(`${t.bestSellers} · ${cn(c.id)}`, "/shop?category=" + c.id + "&sort=best", scopeProducts(c.id)));
+  const perCatDeals: (Card | null)[] = topCats.map((c) => {
+    const inCat = scopeProducts(c.id);
+    const pc = inCat.map((p) => p.priceCents).sort((a, b) => a - b);
+    if (pc.length < 3) return null;
+    const dm = Math.max(30, Math.round(pc[Math.floor(pc.length * 0.3)] / 100 / 10) * 10);
+    const list = [...inCat].filter((p) => p.priceCents <= dm * 100).sort((a, b) => a.priceCents - b.priceCents);
+    return mk(`${t.under} ${dm} ${t.currency} · ${cn(c.id)}`, "/shop?category=" + c.id + "&max=" + dm, list);
+  });
+
+  // ---- interleave buckets for an Amazon-like mixed grid ----
+  const buckets: (Card | null)[][] = [topCards, globalCards, subCards, perCatBest, perCatDeals];
+  const ordered: Card[] = [];
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const b of buckets) {
+      const c = b.shift();
+      if (c) { ordered.push(c); progress = true; }
     }
-    if (tiles.length < 4) for (const p of byPopularity) { if (tiles.length >= 4) break; tiles.push(prodTile(p)); }
-    return { title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles };
+  }
+
+  // ---- quick tiles (claim leftover images, else reuse) ----
+  const cheapest = [...products].sort((a, b) => a.priceCents - b.priceCents)[0];
+  const qProd = (label: string, p: any, href: string): Tile | null => {
+    if (!p) return null;
+    const srcImg = imgOf(p);
+    const u = (srcImg && take(srcImg)) || srcImg;
+    return u ? { label, img: u, href, fallback: fbForCat(p.categoryId) } : null;
   };
-  const prodCard = (title: string, href: string, list: any[]): Card => ({ title, href, tiles: list.slice(0, 4).map(prodTile) });
-
-  const cards: Card[] = ([
-    topCats[0] ? catCard(topCats[0]) : undefined,
-    trending.length ? prodCard(t.bestSellers, "/shop?sort=best", trending) : undefined,
-    topCats[1] ? catCard(topCats[1]) : undefined,
-    dealTiles.length ? prodCard(dealLabel, "/shop?max=" + dealMax, dealTiles) : undefined,
-    newest.length ? prodCard(t.newArrivals, "/shop?sort=newest", newest) : undefined,
-    topCats[2] ? catCard(topCats[2]) : undefined,
-    topRated.length ? prodCard(t.bestRated, "/shop?rating=4", topRated) : undefined,
-    topCats[3] ? catCard(topCats[3]) : undefined,
-    stores.length ? { title: t.localStores, href: "/stores", tiles: stores.map(merchantTile) } : undefined,
-    topCats[4] ? catCard(topCats[4]) : undefined,
-    recommended.length ? prodCard(t.recommended, "/shop", recommended) : undefined,
-    topCats[5] ? catCard(topCats[5]) : undefined,
-    brands.length ? { title: t.featuredBrands, href: "/stores", tiles: brands.slice(0, 4).map(merchantTile) } : undefined,
-    ...topCats.slice(6).map(catCard),
-  ] as (Card | undefined)[]).filter((c): c is Card => !!c && c.tiles.length > 0).slice(0, 16);
-
   const quickTiles: Tile[] = ([
-    dealTiles[0] ? { label: dealLabel, img: imgOf(dealTiles[0]), href: "/shop?max=" + dealMax } : undefined,
-    trending[0] ? { label: t.bestSellers, img: imgOf(trending[0]), href: "/shop?sort=best" } : undefined,
-    newest[0] ? { label: t.newArrivals, img: imgOf(newest[0]), href: "/shop?sort=newest" } : undefined,
-    topRated[0] ? { label: t.bestRated, img: imgOf(topRated[0]), href: "/shop?rating=4" } : undefined,
-    ...topCats.slice(0, 4).map((c) => ({ label: catName(c.name, lang), img: catImage(c), href: "/shop?category=" + c.id })),
-    stores[0] ? { label: t.localStores, img: merchantImg(stores[0]), href: "/stores" } : undefined,
-  ] as (Tile | undefined)[]).filter((x): x is Tile => !!x);
-
-  const heroImg = trending[0] ? imgOf(trending[0]) : undefined;
+    qProd(dealLabel, cheapest, "/shop?max=" + dealMax),
+    qProd(t.bestSellers, byPopularity[0], "/shop?sort=best"),
+    qProd(t.newArrivals, newestAll[0], "/shop?sort=newest"),
+    qProd(t.bestRated, ratedList[0], "/shop?rating=4"),
+    ...topCats.slice(0, 4).map((c) => {
+      const srcImg = catImage(c);
+      const u = (srcImg && take(srcImg)) || srcImg;
+      return u ? { label: cn(c.id), img: u, href: "/shop?category=" + c.id, fallback: fbForCat(c.id) } : null;
+    }),
+    stores[0] ? { label: t.localStores, img: take((stores[0] as any).cover) || (stores[0] as any).cover || imgOf(products.find((p) => p.merchantId === stores[0].id)), href: "/stores", fallback: STORE_FALLBACK } : null,
+  ] as (Tile | null)[]).filter((x): x is Tile => !!x);
 
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 pb-4">
       {/* PROMO BANNERS — big image tiles */}
       <section className="mt-4 sm:mt-6 flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 fade-up">
         <Link href="/shop?sort=best" className="group relative shrink-0 snap-start w-[78%] sm:w-[44%] lg:w-auto lg:flex-1 h-44 sm:h-52 rounded-3xl overflow-hidden bg-pine shadow-card card-shine focus-visible:ring-2 focus-visible:ring-gold">
-          {heroImg ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={heroImg} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-700 group-hover:scale-105" /> : null}
+          {heroImg && <SafeImg src={heroImg} fallback={heroProd ? fbForCat(heroProd.categoryId) : STORE_FALLBACK} eager className="opacity-70 transition duration-700 group-hover:scale-105" />}
           <span className="absolute inset-0 bg-gradient-to-tr from-pine via-pine/45 to-transparent" />
           <span className="absolute top-3 end-3 chip bg-white/92 text-pine shadow-card font-extrabold inline-flex items-center gap-1">{t.shopNow} <ArrowRight size={13} className="rtl:rotate-180" /></span>
           <span className="absolute bottom-4 start-4 end-4">
@@ -115,27 +240,24 @@ export default function Home() {
             <span className="block text-sm text-white/85 mt-0.5">{t.saveNow}</span>
           </span>
         </Link>
-        {topCats.slice(0, 4).map((c) => {
-          const img = catImage(c);
-          return (
-            <Link key={c.id} href={"/shop?category=" + c.id} className="group relative shrink-0 snap-start w-[62%] sm:w-[36%] lg:w-auto lg:flex-1 h-44 sm:h-52 rounded-3xl overflow-hidden bg-sand shadow-card card-shine focus-visible:ring-2 focus-visible:ring-gold">
-              {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={catName(c.name, lang)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-                : <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{c.icon}</span>}
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent p-4 pt-10">
-                <span className="block text-white font-display font-black text-lg leading-tight drop-shadow">{catName(c.name, lang)}</span>
-                <span className="block text-[11px] font-bold text-white/85 mt-0.5">{scopeCount(c.id)} · {t.results}</span>
-              </span>
-            </Link>
-          );
-        })}
+        {bannerCats.map(({ c, img }) => (
+          <Link key={c.id} href={"/shop?category=" + c.id} className="group relative shrink-0 snap-start w-[62%] sm:w-[36%] lg:w-auto lg:flex-1 h-44 sm:h-52 rounded-3xl overflow-hidden bg-sand shadow-card card-shine focus-visible:ring-2 focus-visible:ring-gold">
+            {img ? <SafeImg src={img} alt={cn(c.id)} fallback={fbForCat(c.id)} className="transition duration-700 group-hover:scale-105" />
+              : <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{c.icon}</span>}
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent p-4 pt-10">
+              <span className="block text-white font-display font-black text-lg leading-tight drop-shadow">{cn(c.id)}</span>
+              <span className="block text-[11px] font-bold text-white/85 mt-0.5">{scopeCount(c.id)} · {t.results}</span>
+            </span>
+          </Link>
+        ))}
       </section>
 
       {/* QUICK TILES — deals & shortcuts */}
       <section className="mt-4 flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
         {quickTiles.map((qt, i) => (
           <Link key={i} href={qt.href} className="group shrink-0 w-24 text-center rounded-2xl focus-visible:ring-2 focus-visible:ring-pine">
-            <span className="block h-[68px] rounded-2xl overflow-hidden bg-sand border border-line shadow-card">
-              {qt.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={qt.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+            <span className="relative block h-[68px] rounded-2xl overflow-hidden bg-sand border border-line shadow-card">
+              {qt.img ? <SafeImg src={qt.img} alt="" fallback={qt.fallback} className="transition duration-500 group-hover:scale-110" />
                 : <span className="h-full grid place-items-center text-xl">🛍️</span>}
             </span>
             <span className="block mt-1.5 text-[11px] font-bold text-stone-600 truncate group-hover:text-pine">{qt.label}</span>
@@ -143,23 +265,23 @@ export default function Home() {
         ))}
       </section>
 
-      {/* CARD GRID — category & theme cards with 2×2 image tiles */}
+      {/* CARD GRID — 40+ unique category & theme cards */}
       <section className="mt-6">
         <Stagger className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="up">
-          {cards.map((card, i) => (
+          {ordered.map((card, i) => (
             <article key={i} className="h-full rounded-3xl bg-white border border-line shadow-card p-4 flex flex-col card-hover">
               <Link href={card.href} className="group/title flex items-center justify-between gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-pine">
                 <h3 className="font-extrabold text-[15px] leading-tight truncate">{card.title}</h3>
                 <ChevronRight size={18} className="text-pine shrink-0 transition-transform group-hover/title:translate-x-0.5 rtl:-scale-x-100" />
               </Link>
-              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 flex-1">
+              <div className={"mt-3 flex-1 grid grid-cols-2 gap-3" + (card.big ? " content-start" : " auto-rows-fr")}>
                 {card.tiles.map((tile, j) => (
-                  <Link key={j} href={tile.href} className="group/tile min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-pine">
-                    <span className="block aspect-[4/3] rounded-2xl overflow-hidden bg-sand">
-                      {tile.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={tile.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover/tile:scale-105" />
-                        : <span className="h-full grid place-items-center text-2xl text-pine/50">✦</span>}
+                  <Link key={j} href={tile.href} className={"group/tile min-w-0 flex flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-pine" + (card.tiles.length === 1 ? " col-span-2" : "")}>
+                    <span className={"relative block rounded-2xl overflow-hidden bg-sand" + (card.big ? " aspect-[4/3]" : " flex-1 min-h-[92px]")}>
+                      {tile.img ? <SafeImg src={tile.img} alt="" fallback={tile.fallback} className="transition duration-500 group-hover/tile:scale-105" />
+                        : <span className="absolute inset-0 grid place-items-center text-2xl text-pine/50">✦</span>}
                     </span>
-                    <span className="block mt-1 text-xs text-stone-600 truncate group-hover/tile:text-pine">{tile.label}</span>
+                    <span className="block mt-1.5 text-xs text-stone-600 truncate group-hover/tile:text-pine">{tile.label}</span>
                   </Link>
                 ))}
               </div>
@@ -171,16 +293,16 @@ export default function Home() {
         </Stagger>
       </section>
 
-      {/* RECOMMENDED PRODUCTS */}
-      {recommended.length > 0 && (
+      {/* TRENDING RAIL — reserved unique products */}
+      {rail.length > 0 && (
         <section className="mt-12">
           <Reveal variant="blur">
             <div className="flex items-end justify-between gap-3">
-              <h2 className="section-title">{t.recommended}</h2>
-              <Link href="/shop" className="text-sm font-bold text-pine inline-flex items-center gap-1 shrink-0 hover:gap-2 transition-all">{t.shop} <ArrowRight size={15} className="rtl:rotate-180" /></Link>
+              <h2 className="section-title">{t.trending}</h2>
+              <Link href="/shop?sort=best" className="text-sm font-bold text-pine inline-flex items-center gap-1 shrink-0 hover:gap-2 transition-all">{t.shop} <ArrowRight size={15} className="rtl:rotate-180" /></Link>
             </div>
             <Stagger className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" variant="blur">
-              {recommended.map((p) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}
+              {rail.map((p: any) => <ProductCard key={p.id} product={p} merchant={merchants.get(p.merchantId)} compact />)}
             </Stagger>
           </Reveal>
         </section>
