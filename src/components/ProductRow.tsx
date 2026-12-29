@@ -150,7 +150,7 @@ export function ProductRow({
           <button
             onClick={add}
             disabled={stock === 0}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sun text-ink border border-[#E8C40C] px-5 py-3 text-[15px] font-black hover:brightness-95 disabled:opacity-40 active:scale-[0.98] transition min-h-[46px] shadow-soft w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sun text-ink border border-[#E8C40C] px-4 py-2 text-[13.5px] font-black hover:brightness-95 disabled:opacity-40 active:scale-[0.98] transition min-h-[38px] shadow-soft"
           >
             <ShoppingBag size={15} /> {msg || t.addToCart}
           </button>
