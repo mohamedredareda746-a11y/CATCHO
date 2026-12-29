@@ -94,7 +94,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <Link href="/shop" className="hover:text-pine font-semibold">{t.shop}</Link> ›{" "}
         {parent && <><Link href={"/shop?category=" + parent.id} className="hover:text-pine font-semibold">{catName(parent.name, lang)}</Link> ›{" "}</>}
         {cat && <><Link href={"/shop?category=" + cat.id} className="hover:text-pine font-semibold">{catName(cat.name, lang)}</Link> ›{" "}</>}
-        <span className="text-ink font-semibold line-clamp-1">{p.name}</span>
+        <span className="text-ink font-semibold line-clamp-1">{stripDemoTag(p.name)}</span>
       </nav>
 
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { stripDemoTag } from "@/lib/displayText";
 import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
@@ -85,9 +86,9 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           {gallery.length > 1 && (
             <div className="hidden md:flex flex-col gap-2 max-h-[440px] overflow-y-auto no-scrollbar pb-1 shrink-0" role="tablist" aria-orientation="vertical" aria-label="Galerie">
               {gallery.map((g, i) => (
-                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || stripDemoTag(product.name)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                   className={"relative w-[68px] h-[68px] shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition active:scale-95 " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                  <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="68px" className="object-cover" />
+                  <SmartImage src={g.url} alt={stripDemoTag(g.alt) || stripDemoTag(product.name)} fill sizes="68px" className="object-cover" />
                   {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[8px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                 </button>
               ))}
@@ -118,9 +119,9 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
             {gallery.length > 1 && (
               <div className="md:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
                 {gallery.map((g, i) => (
-                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || stripDemoTag(product.name)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                     className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                    <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="80px" className="object-cover" />
+                    <SmartImage src={g.url} alt={stripDemoTag(g.alt) || stripDemoTag(product.name)} fill sizes="80px" className="object-cover" />
                     {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                   </button>
                 ))}
