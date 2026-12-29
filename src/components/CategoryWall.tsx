@@ -20,7 +20,7 @@ export function CategoryWall({ groups, fallback }: { groups: GalleryGroup[]; fal
             href={g.href}
             className="group flex items-start justify-between gap-1.5 rounded-xl focus-visible:ring-2 focus-visible:ring-pine"
           >
-            <h3 className="font-display font-black text-[19px] sm:text-xl leading-tight text-ink line-clamp-2">{g.title}</h3>
+            <h3 className="font-display font-black text-[21px] sm:text-2xl leading-tight text-ink line-clamp-2">{g.title}</h3>
             <ArrowRight size={15} aria-hidden className="mt-1 shrink-0 text-pine rtl:rotate-180" />
           </Link>
 
@@ -33,8 +33,7 @@ export function CategoryWall({ groups, fallback }: { groups: GalleryGroup[]; fal
                 >
                   <SafeImg src={t.img} fallback={fallback} className="" />
                 </span>
-                <span className="mt-1 block truncate text-[11px] font-normal uppercase tracking-wider text-stone-400">{t.kicker}</span>
-                <span className="block text-[15px] sm:text-[13px] font-bold leading-snug text-ink line-clamp-2">{t.title}</span>
+                <span className="mt-1 block text-[14px] sm:text-[12.5px] font-normal leading-snug text-stone-500 line-clamp-2">{t.title}</span>
               </Link>
             ))}
           </div>

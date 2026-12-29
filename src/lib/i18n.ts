@@ -257,3 +257,66 @@ const ar: Dict = {
 };
 export const DICTS: Record<Lang, Dict> = { fr, en, ar };
 export function isLang(v: string | null | undefined): Lang { return v === "fr" || v === "en" ? v : "ar"; }
+
+/**
+ * Marketing headline shown as the big title of each homepage category card
+ * (Amazon-style "Gear up to get fit"), keyed by category slug. The four pictures
+ * below it are just the illustrations, each with its own short description.
+ */
+export const HEADLINES: Record<Lang, Record<string, string>> = {
+  fr: {
+    electronique: "La tech qui suit ton quotidien",
+    mode: "Des looks pour chaque jour",
+    maison: "Un intérieur qui te ressemble",
+    cosmetique: "Prends soin de toi",
+    terroir: "Le goût du terroir marocain",
+    artisanat: "Fait main, ici à Tanger",
+    audio: "Le son qui t'emmène loin",
+    telephones: "Toujours connecté, toujours chargé",
+    chaussures: "Marche avec style",
+    vetements: "Des pièces qui durent",
+    decoration: "Habille tes murs",
+    "parfums-soins": "Une signature qui reste",
+    epices: "Des épices qui réveillent",
+    "ceramique-table": "La table à la marocaine",
+    "local-shops": "Nos boutiques près de chez toi",
+  },
+  en: {
+    electronique: "Tech that keeps up with you",
+    mode: "Looks for every day",
+    maison: "A home that feels like you",
+    cosmetique: "Take care of yourself",
+    terroir: "The taste of local terroir",
+    artisanat: "Handmade, here in Tangier",
+    audio: "Sound that takes you far",
+    telephones: "Always on, always charged",
+    chaussures: "Walk in style",
+    vetements: "Pieces that last",
+    decoration: "Dress up your walls",
+    "parfums-soins": "A signature that stays",
+    epices: "Spices that wake the senses",
+    "ceramique-table": "A Moroccan table",
+    "local-shops": "Shops near you",
+  },
+  ar: {
+    electronique: "تقنية تواكب يومك",
+    mode: "أناقة لكل يوم",
+    maison: "بيت يشبهك",
+    cosmetique: "اعتنِ بنفسك",
+    terroir: "طعم المنتوج المحلي",
+    artisanat: "صناعة يدوية من طنجة",
+    audio: "صوت يأخذك بعيدًا",
+    telephones: "دائم الاتصال والطاقة",
+    chaussures: "امشِ بأناقة",
+    vetements: "قطع تدوم",
+    decoration: "زيّن جدرانك",
+    "parfums-soins": "توقيع يبقى",
+    epices: "بهارات توقظ الحواس",
+    "ceramique-table": "مائدة مغربية",
+    "local-shops": "متاجرنا القريبة منك",
+  },
+};
+export function headlineFor(slug: string | undefined, lang: Lang): string {
+  return (slug && HEADLINES[lang][slug]) || "";
+}
+

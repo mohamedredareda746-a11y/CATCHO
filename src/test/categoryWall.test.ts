@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildGallery, pickSameBackgroundTone } from "@/lib/homeGallery";
+import { HEADLINES, headlineFor } from "@/lib/i18n";
 import bg from "@/lib/imageBackgrounds.json";
 
 const catName = (n: any, lang: string) => n?.[lang] || n?.fr || "";
 const IMG = (i: number) => `/img/products/p${i}.jpg`;
 
 function makeCategory(id: string, parentId?: string) {
-  return { id, parentId, name: { fr: "Cat " + id, en: "Cat " + id, ar: "صنف " + id }, active: true };
+  return { id, slug: id, parentId, name: { fr: "Cat " + id, en: "Cat " + id, ar: "صنف " + id }, active: true };
 }
 function makeProducts(catId: string, count: number, from: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -69,6 +70,38 @@ describe("homepage category wall (15 big cards × 4 pictures)", () => {
   it("groups pictures that share the same background tone", () => {
     const singleTone = groups.filter((g) => new Set(g.tiles.map((t) => t.tone)).size === 1);
     expect(singleTone.length).toBeGreaterThanOrEqual(groups.length - 2); // ≥13/15 on real data
+  });
+});
+
+describe("big card headlines (Amazon-style titles)", () => {
+  const REQUIRED = [
+    "electronique", "mode", "maison", "cosmetique", "terroir", "artisanat", "audio", "telephones",
+    "chaussures", "vetements", "decoration", "parfums-soins", "epices", "ceramique-table", "local-shops",
+  ];
+
+  it("has one marketing headline per card in FR, EN and AR", () => {
+    for (const lang of ["fr", "en", "ar"] as const) {
+      expect(Object.keys(HEADLINES[lang]).sort()).toEqual([...REQUIRED].sort());
+      for (const slug of REQUIRED) {
+        const headline = headlineFor(slug, lang);
+        expect(headline.length, `${lang}.${slug}`).toBeGreaterThan(3);
+        expect(headline.length, `${lang}.${slug}`).toBeLessThan(48);
+      }
+    }
+  });
+
+  it("writes the Arabic headlines in Arabic and keeps them distinct from FR", () => {
+    const arabic = /[\u0600-\u06FF]/;
+    for (const slug of REQUIRED) {
+      expect(arabic.test(HEADLINES.ar[slug]), slug).toBe(true);
+      expect(HEADLINES.ar[slug]).not.toBe(HEADLINES.fr[slug]);
+    }
+    expect(new Set(REQUIRED.map((s2) => HEADLINES.fr[s2])).size).toBe(REQUIRED.length);
+  });
+
+  it("returns an empty headline for an unknown slug", () => {
+    expect(headlineFor("nope", "fr")).toBe("");
+    expect(headlineFor(undefined, "ar")).toBe("");
   });
 });
 

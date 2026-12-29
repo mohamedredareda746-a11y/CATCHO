@@ -1,5 +1,5 @@
 import { catalog, catName } from "@/lib/server";
-import { DICTS } from "@/lib/i18n";
+import { DICTS, headlineFor } from "@/lib/i18n";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { CategoryLoop } from "@/components/CategoryLoop";
 import { CategoryWall } from "@/components/CategoryWall";
@@ -54,7 +54,8 @@ export default function Home() {
   // ---- category wall: 15 big cards × 4 pictures (60 photos, none repeated) ----
   const wall = buildGallery({ categories: db.categories, products, merchants: db.merchants, lang, catName }).map((g) => ({
     ...g,
-    title: g.title === "localStores" ? t.localStores : g.title, // i18n placeholder from the builder
+    // Amazon-style: the big title is a headline, the four pictures below just illustrate it
+    title: headlineFor(g.slug, lang) || (g.title === "localStores" ? t.localStores : g.title),
   }));
 
   return (

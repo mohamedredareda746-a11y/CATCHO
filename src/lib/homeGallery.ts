@@ -23,7 +23,7 @@ export type GalleryTile = {
   title: string;
 };
 
-export type GalleryGroup = { id: string; title: string; href: string; tiles: GalleryTile[] };
+export type GalleryGroup = { id: string; slug: string; title: string; href: string; tiles: GalleryTile[] };
 
 type BgMap = Record<string, { bg: string; tone: string }>;
 const BG: BgMap = backgrounds as BgMap;
@@ -126,7 +126,7 @@ export function buildGallery(opts: {
     if (picked.length < 4) return;
     for (const p of picked) usedImg.add(p.img);
     usedCat.add(c.id);
-    groups.push({ id: c.id, title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles: picked.map(toTile) });
+    groups.push({ id: c.id, slug: String(c.slug || ""), title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles: picked.map(toTile) });
   };
 
   // 15 big cards max: one per category (main categories first, then sub-categories)
@@ -150,7 +150,7 @@ export function buildGallery(opts: {
     }));
     const picked = pickSameBackgroundTone(candidates, 4);
     for (const p of picked) usedImg.add(p.img);
-    groups.push({ id: "local-shops", title: "localStores", href: "/stores", tiles: picked.map(toTile) });
+    groups.push({ id: "local-shops", slug: "local-shops", title: "localStores", href: "/stores", tiles: picked.map(toTile) });
   }
 
   return groups;
