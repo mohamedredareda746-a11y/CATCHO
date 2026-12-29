@@ -108,8 +108,8 @@ export function Header() {
           <Link href="/sell" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.sell}</Link>
         </div>
       </nav>
-      <form className="sm:hidden px-3 pb-3 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
-        <div className="relative flex-1"><Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-9 pe-3 py-2 text-sm" /></div>
+      <form className="sm:hidden px-3 pb-2 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+        <div className="relative flex-1"><Search size={14} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full h-8 rounded-full border border-line bg-sand ps-8 pe-3 text-[12.5px]" /></div>
       </form>
     </header>
       {menuOpen && (

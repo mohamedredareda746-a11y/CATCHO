@@ -15,25 +15,25 @@ export function CategoryWall({ groups, fallback }: { groups: GalleryGroup[]; fal
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
       {groups.map((g) => (
-        <article key={g.id} className="rounded-3xl bg-white border border-line shadow-card p-3 sm:p-4 flex flex-col">
+        <article key={g.id} className="rounded-3xl bg-white border border-line shadow-card p-2.5 sm:p-4 flex flex-col">
           <Link
             href={g.href}
             className="group flex items-start justify-between gap-1.5 rounded-xl focus-visible:ring-2 focus-visible:ring-pine"
           >
-            <h3 className="font-display font-black text-[21px] sm:text-2xl leading-tight text-ink line-clamp-2">{g.title}</h3>
+            <h3 className="font-display font-black text-[18px] sm:text-2xl leading-tight text-ink line-clamp-2">{g.title}</h3>
             <ArrowRight size={15} aria-hidden className="mt-1 shrink-0 text-pine rtl:rotate-180" />
           </Link>
 
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-y-3">
+          <div className="mt-2.5 grid grid-cols-2 gap-x-2 gap-y-3">
             {g.tiles.map((t) => (
               <Link key={t.href + t.img} href={t.href} className="block min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-pine">
                 <span
-                  className="relative block aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden border border-line/60"
+                  className="relative block aspect-square rounded-xl overflow-hidden border border-line/60"
                   style={{ backgroundColor: t.bg }}
                 >
                   <SafeImg src={t.img} fallback={fallback} className="" />
                 </span>
-                <span className="mt-1 block text-[14px] sm:text-[12.5px] font-normal leading-snug text-stone-500 line-clamp-2">{t.title}</span>
+                <span className="mt-1 block text-[11.5px] sm:text-[12.5px] font-normal leading-snug text-stone-500 line-clamp-2">{t.title}</span>
               </Link>
             ))}
           </div>
