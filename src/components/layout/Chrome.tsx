@@ -50,18 +50,24 @@ export function Header() {
   return (
     <>
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-3">
         <Link href="/" aria-label={"Catch — " + t.home} className="flex items-center gap-2.5 shrink-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-pine">
-          <BrandMark size={40} className="shrink-0 shadow-soft" />
+          <BrandMark size={36} className="shrink-0 shadow-soft" />
           <span className="flex flex-col justify-center leading-none">
-            <span className="font-display font-black text-[22px] leading-none tracking-tight text-ink">Catch<span className="text-gold">.</span></span>
-            <span className="mt-1 block text-[10px] font-semibold leading-none text-stone-500">{t.brandTagline}</span>
+            <span className="font-display font-black text-[19px] sm:text-[22px] leading-none tracking-tight text-ink">Catch<span className="text-gold">.</span></span>
+            <span className="mt-1 hidden sm:block text-[10px] font-semibold leading-none text-stone-500">{t.brandTagline}</span>
           </span>
         </Link>
-        <form className="flex-1 hidden sm:flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+        <form className="flex-1 min-w-0 hidden sm:flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
           <div className="relative flex-1">
             <Search size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-10 pe-4 py-2.5 text-sm" />
+          </div>
+        </form>
+        <form className="sm:hidden flex-1 min-w-0" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+          <div className="relative">
+            <Search size={13} className="absolute start-2 top-1/2 -translate-y-1/2 text-stone-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full h-7 rounded-full border border-line bg-sand ps-7 pe-2 text-[11.5px]" />
           </div>
         </form>
         <div className="flex items-center gap-1 sm:gap-2 ms-auto">
@@ -78,7 +84,7 @@ export function Header() {
               </div>}
             </div>
           )}
-          <button onClick={() => setCartOpen(true)} aria-label={t.cart} className="p-2 rounded-full hover:bg-sand relative active:scale-95 transition"><ShoppingBag size={20} />{cartCount > 0 && <span key={cartCount} className="animate-badge-pop absolute -top-0.5 -end-0.5 bg-pine text-white text-[10px] font-bold rounded-full px-1.5">{cartCount}</span>}</button>
+          <button onClick={() => setCartOpen(true)} aria-label={t.cart} className="p-1.5 sm:p-2 rounded-full hover:bg-sand relative active:scale-95 transition"><ShoppingBag size={20} />{cartCount > 0 && <span key={cartCount} className="animate-badge-pop absolute -top-0.5 -end-0.5 bg-pine text-white text-[10px] font-bold rounded-full px-1.5">{cartCount}</span>}</button>
           {user ? (
             <div className="relative">
               <button onClick={() => setOpen(!open)} className="rounded-full bg-sand px-3 py-2 text-sm font-bold inline-flex items-center gap-1.5 max-w-[150px]"><span className="truncate">{user.name.split(" ")[0]}</span></button>
@@ -108,9 +114,6 @@ export function Header() {
           <Link href="/sell" className="px-3 py-2 my-0.5 rounded-lg hover:bg-white/10 transition shrink-0">{t.sell}</Link>
         </div>
       </nav>
-      <form className="sm:hidden px-3 pb-2 flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
-        <div className="relative flex-1"><Search size={14} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full h-8 rounded-full border border-line bg-sand ps-8 pe-3 text-[12.5px]" /></div>
-      </form>
     </header>
       {menuOpen && (
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t.allMenu}>
