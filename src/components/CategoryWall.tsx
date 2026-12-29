@@ -15,20 +15,20 @@ export function CategoryWall({ groups, fallback }: { groups: GalleryGroup[]; fal
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 sm:gap-6 xl:gap-7">
       {groups.map((g) => (
-        <article key={g.id} className="rounded-3xl bg-white border border-line shadow-card p-3.5 sm:p-4 flex flex-col">
+        <article key={g.id} className="rounded-3xl bg-white border border-line shadow-card p-4 sm:p-5 flex flex-col">
           <Link
             href={g.href}
             className="group flex items-start justify-between gap-1.5 rounded-xl focus-visible:ring-2 focus-visible:ring-pine"
           >
-            <h3 className="font-display font-black text-[19px] sm:text-2xl xl:text-xl leading-tight text-ink line-clamp-2">{g.title}</h3>
+            <h3 className="font-display font-black text-[20px] sm:text-2xl xl:text-xl leading-tight text-ink line-clamp-2">{g.title}</h3>
             <ArrowRight size={15} aria-hidden className="mt-1 shrink-0 text-pine rtl:rotate-180" />
           </Link>
 
-          <div className="mt-3 grid grid-cols-2 gap-x-2.5 gap-y-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-3">
             {g.tiles.map((t) => (
               <Link key={t.href + t.img} href={t.href} className="block min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-pine">
                 <span
-                  className="relative block aspect-[4/5] rounded-xl overflow-hidden border border-line/60"
+                  className="relative block aspect-square rounded-xl overflow-hidden border border-line/60"
                   style={{ backgroundColor: t.bg }}
                 >
                   <SafeImg src={t.img} fallback={fallback} className="" />
