@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { QrCode } from "lucide-react";
 import { merchantContext, MerchantShell } from "../_shared";
 import { QrActions } from "@/components/merchant/SmallActions";
+import { storeHref } from "@/lib/storeUrl";
 
 export const metadata = { title: "QR de la boutique — Catch Marchand" };
 
@@ -47,7 +48,7 @@ export default async function MerchantQr() {
           <section className="rounded-3xl bg-pine text-white p-4 sm:p-5">
             <h2 className="font-display text-lg font-black">Page publique liée</h2>
             <p className="mt-1 break-all text-sm text-white/80" dir="ltr">{proto}://{host}/store/{merchant.slug}</p>
-            <Link href={"/store/" + merchant.slug} className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-bold text-pine">Voir ma page boutique</Link>
+            <Link href={storeHref(merchant)} className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-bold text-pine">Voir ma page boutique</Link>
           </section>
         </div>
       </div>

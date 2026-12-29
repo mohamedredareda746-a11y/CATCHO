@@ -9,7 +9,7 @@ import { inputCls } from "./ui";
  * «⋯» menu of the sold-by card: one tap opens the store actions (visit, share,
  * copy link) and the report flow, instead of scattering them as separate links.
  */
-export function SellerMenu({ storeSlug, storeName, merchantId }: { storeSlug: string; storeName: string; merchantId: string }) {
+export function SellerMenu({ storeHref, storeName, merchantId }: { storeHref: string; storeName: string; merchantId: string }) {
   const { t, api, toast } = useApp();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -68,7 +68,7 @@ export function SellerMenu({ storeSlug, storeName, merchantId }: { storeSlug: st
 
       {open && (
         <div role="menu" aria-label={t.moreOptions} className="absolute end-0 top-8 z-50 w-56 overflow-hidden rounded-xl border border-line bg-white shadow-pop animate-fade-up text-start">
-          <Link role="menuitem" href={"/store/" + storeSlug} className={item} onClick={() => setOpen(false)}>
+          <Link role="menuitem" href={storeHref} className={item} onClick={() => setOpen(false)}>
             <Store size={14} className="text-pine shrink-0" /> {t.visitStore}
           </Link>
           <button role="menuitem" type="button" onClick={() => void share()} className={item}>

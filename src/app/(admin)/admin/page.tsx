@@ -5,6 +5,7 @@ import { ShieldCheck, Truck, Banknote, ScrollText, Scale } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { Field, inputCls, Spinner, VerifiedBadge, sellerTypeLabel } from "@/components/ui";
 import { madShort, ADMIN_PERMISSIONS, ADMIN_ROLE_PERMS } from "@/lib/logic";
+import { storeHref } from "@/lib/storeUrl";
 
 type Tab = "overview" | "merchants" | "moderation" | "catalog" | "orders" | "deliveries" | "finance" | "couriers" | "admins" | "settings" | "audit";
 const ADMIN_ROLES = Object.keys(ADMIN_ROLE_PERMS);
@@ -172,7 +173,7 @@ function MerchantRow({ m, act, t, lang }: any) {
           <p className="text-sm text-stone-600 mt-1 max-w-2xl">{m.description}</p>
           <p className="text-xs mt-1"><span className="rounded-full bg-sand px-2 py-0.5 font-bold">{m.status}</span> <span className="rounded-full bg-sand px-2 py-0.5 font-bold">{m.verificationStatus}</span> {m.rejectionReason ? <span className="text-red-600 font-semibold">{m.rejectionReason}</span> : ""}</p></div>
         <div className="flex flex-col gap-1.5 items-end">
-          <Link href={"/store/" + m.slug} className="text-xs font-bold text-pine underline">Voir la boutique</Link>
+          <Link href={storeHref(m)} className="text-xs font-bold text-pine underline">Voir la boutique</Link>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2 items-center">

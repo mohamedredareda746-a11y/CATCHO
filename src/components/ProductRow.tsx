@@ -7,6 +7,7 @@ import { madShort, productStock } from "@/lib/logic";
 import { cleanBrandName, usableDescription, stripDemoTag, productName } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
 import type { Product, Merchant } from "@/lib/types";
+import { storeHref } from "@/lib/storeUrl";
 
 /**
  * Amazon-style product row used on /shop: the picture on one side, and on the
@@ -77,7 +78,7 @@ export function ProductRow({
 
       <div className="min-w-0 flex-1 flex flex-col">
         {merchant && (
-          <Link href={"/store/" + merchant.slug} className="text-[10.5px] font-semibold text-ink hover:underline truncate">
+          <Link href={storeHref(merchant)} className="text-[10.5px] font-semibold text-ink hover:underline truncate">
             {t.soldBy} {sellerName}
             {merchant.verificationStatus === "verified" && <BadgeCheck size={12} className="inline-block ms-1 -mt-0.5" aria-label={t.verifiedSeller} />}
           </Link>

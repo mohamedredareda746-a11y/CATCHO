@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           supabase.from("stores").select("slug").limit(1000),
         ]);
         productUrls = (products || []).map((p: any) => ({ url: `${b}/product/${p.id}`, lastModified: p.updated_at ? new Date(p.updated_at) : new Date(), changeFrequency: "weekly" as const, priority: 0.7 }));
-        storeUrls = (stores || []).map((s: any) => ({ url: `${b}/store/${s.slug}`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.6 }));
+        storeUrls = (stores || []).map((s: any) => ({ url: `${b}/${(s.city||"tanger").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}/shops/${s.handle || s.slug}`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.6 }));
       }
     } catch (e) { console.error("[sitemap] Supabase query failed", e); }
   } else {
@@ -37,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((p) => ({ url: `${b}/product/${p.id}`, lastModified: new Date(p.createdAt), changeFrequency: "weekly" as const, priority: 0.7 }));
     storeUrls = db.merchants
       .filter((m) => m.status === "active" && m.verificationStatus === "verified")
-      .map((m) => ({ url: `${b}/store/${m.slug}`, lastModified: new Date(m.createdAt), changeFrequency: "weekly" as const, priority: 0.6 }));
+      .map((m) => ({ url: `${b}/${(m.city||"tanger").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}/shops/${m.handle || m.slug}`, lastModified: new Date(m.createdAt), changeFrequency: "weekly" as const, priority: 0.6 }));
   }
   return [...staticRoutes, ...productUrls, ...storeUrls];
 }

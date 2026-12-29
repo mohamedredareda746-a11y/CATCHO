@@ -22,7 +22,7 @@ describe("sold-by ⋯ menu", () => {
   beforeEach(() => stubApi());
 
   it("is closed until the ⋯ button is pressed, then shows the options", async () => {
-    render(<AppProvider initialLang="fr"><SellerMenu storeSlug="tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
+    render(<AppProvider initialLang="fr"><SellerMenu storeHref="/tanger/shops/tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
     const trigger = screen.getByRole("button", { name: t.moreOptions });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -37,7 +37,7 @@ describe("sold-by ⋯ menu", () => {
 
   it("opens the report form and posts the reason for that store", async () => {
     const fetchMock = stubApi();
-    render(<AppProvider initialLang="fr"><SellerMenu storeSlug="tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
+    render(<AppProvider initialLang="fr"><SellerMenu storeHref="/tanger/shops/tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
     fireEvent.click(screen.getByRole("button", { name: t.moreOptions }));
     fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(t.reportStore) }));
 
@@ -52,7 +52,7 @@ describe("sold-by ⋯ menu", () => {
   });
 
   it("closes on Escape", async () => {
-    render(<AppProvider initialLang="fr"><SellerMenu storeSlug="tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
+    render(<AppProvider initialLang="fr"><SellerMenu storeHref="/tanger/shops/tech-tangier" storeName="Tech Tangier" merchantId="m1" /></AppProvider>);
     fireEvent.click(screen.getByRole("button", { name: t.moreOptions }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });

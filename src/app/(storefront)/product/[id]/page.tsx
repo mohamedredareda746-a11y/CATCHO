@@ -16,6 +16,7 @@ import { cleanBrandName, usableDescription, stripDemoTag, productName, productTe
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BundleAddButton } from "@/components/BundleAddButton";
 import { SellerMenu } from "@/components/SellerMenu";
+import { storeHref } from "@/lib/storeUrl";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
 
@@ -164,7 +165,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
               {m.verificationStatus === "verified" && (
                 <BadgeCheck size={13} className="text-pine" aria-label={t.verifiedSeller} />
               )}
-              <SellerMenu storeSlug={m.slug} storeName={storeName} merchantId={m.id} />
+              <SellerMenu storeHref={storeHref(m)} storeName={storeName} merchantId={m.id} />
             </div>
 
             <div className="p-3">
@@ -174,7 +175,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                   {initials}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <Link href={"/store/" + m.slug} className="block truncate font-bold text-[13.5px] leading-tight text-ink hover:underline">{storeName}</Link>
+                  <Link href={storeHref(m)} className="block truncate font-bold text-[13.5px] leading-tight text-ink hover:underline">{storeName}</Link>
                   <p className="mt-0.5 flex items-center gap-1 text-[10.5px] font-semibold text-ink/70">
                     <MapPin size={11} className="text-pine shrink-0" /> {m.city} · {m.district}
                   </p>
@@ -183,7 +184,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
               {/* actions: one primary, one quiet */}
               <div className="mt-2.5 flex items-center gap-2">
-                <Link href={"/store/" + m.slug} className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white hover:bg-pine transition min-h-[30px] inline-flex items-center">{t.visitStore}</Link>
+                <Link href={storeHref(m)} className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white hover:bg-pine transition min-h-[30px] inline-flex items-center">{t.visitStore}</Link>
               </div>
 
               {/* payment, separated by a rule so it reads as a fact not a button */}

@@ -9,7 +9,9 @@ export type DeliveryStatus = "requested" | "awaiting_merchant" | "awaiting_couri
 export type ProductStatus = "active" | "draft" | "inactive" | "archived" | "pending" | "rejected";
 
 export interface User { id: string; name: string; email: string; phone?: string; city?: string; passwordHash: string; passwordSalt: string; role: Role; adminRole?: AdminRole; permissions?: string[]; merchantId?: string; merchantRole?: "owner" | "manager" | "staff"; merchantPermissions?: string[]; status: "active" | "suspended"; createdAt: string; }
-export interface Merchant { id: string; ownerUserId: string; name: string; slug: string; type: SellerType; category: string; description: string; logo?: string; cover?: string; city: string; district: string; address: string; phone: string; email: string; openingHours: string; returnPolicy: string; deliveryMethods: Fulfilment[]; verificationStatus: VerificationStatus; labels: MerchantLabel[]; status: "pending_application" | "active" | "suspended" | "rejected"; qrCode: string; isDemo?: boolean; rejectionReason?: string; subscriptionPlanId?: string; subscriptionStatus?: "none" | "trial" | "active" | "comped"; subscriptionSince?: string; createdAt: string; }
+export interface Merchant { id: string; ownerUserId: string; name: string; slug: string;
+  /** unique public username used in `/{city}/shops/{handle}` */
+  handle?: string; type: SellerType; category: string; description: string; logo?: string; cover?: string; city: string; district: string; address: string; phone: string; email: string; openingHours: string; returnPolicy: string; deliveryMethods: Fulfilment[]; verificationStatus: VerificationStatus; labels: MerchantLabel[]; status: "pending_application" | "active" | "suspended" | "rejected"; qrCode: string; isDemo?: boolean; rejectionReason?: string; subscriptionPlanId?: string; subscriptionStatus?: "none" | "trial" | "active" | "comped"; subscriptionSince?: string; createdAt: string; }
 export type LocalizedText = { fr: string; en: string; ar: string };
 export interface Category {
   id: string; slug: string; name: LocalizedText; icon: string;
