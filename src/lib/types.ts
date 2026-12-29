@@ -40,6 +40,10 @@ export interface Product {
   /** Phase 10: SEO/discovery/merchandising extensions (all optional, backward compatible). */
   slug?: string;
   shortDescription?: string;
+  /** Arabic copy (Arabic-first storefront); FR/EN fall back to the fields above. */
+  nameAr?: string;
+  shortDescriptionAr?: string;
+  descriptionAr?: string;
   keywords?: string[];
   tags?: string[];
   seoTitle?: string;

@@ -188,7 +188,7 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
         return { id: c.id, slug: c.slug, icon: c.icon || "", image, name: c.name, count, children };
       }).filter((c) => c.count > 0);
       const popular = [...prods].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views)).slice(0, 6)
-        .map((x) => ({ id: x.id, slug: (x as any).slug || x.id, name: x.name, image: imgOf(x), priceCents: x.priceCents }));
+        .map((x) => ({ id: x.id, slug: (x as any).slug || x.id, name: x.name, nameAr: (x as any).nameAr, image: imgOf(x), priceCents: x.priceCents }));
       return ok({ categories, popular });
     }
     case "orders:mine": {

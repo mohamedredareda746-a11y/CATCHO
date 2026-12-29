@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { stripDemoTag } from "@/lib/displayText";
+import { stripDemoTag, productName } from "@/lib/displayText";
 import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X, MapPin as Pin } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
@@ -16,7 +16,7 @@ import { rememberProduct } from "./RecentlyViewed";
  * color/size variant selection, per-variant stock and price, quantity, COD note.
  * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
  */
-export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo }: {
+export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, deliveryFeeDh }: {
   product: Product;
   children: React.ReactNode;
   galleryFoot?: React.ReactNode;
@@ -25,12 +25,14 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
   deliveryFrom?: string;
   deliveryTo?: string;
   deliverTo?: string;
+  /** delivery fee for the buyer's city, in dirhams (0 = free) */
+  deliveryFeeDh?: number;
 }) {
   const { t, api, refreshCart, toast, openCart, lang } = useApp();
   const router = useRouter();
   const groups = useMemo(() => groupVariants(product), [product]);
   const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => {
-    const raw: { url: string; alt?: string; colorName?: string }[] = product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: product.name }));
+    const raw: { url: string; alt?: string; colorName?: string }[] = product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: productName(product, lang) }));
     // the same file can be listed twice ("other angle") — never show a fake gallery counter
     const seen = new Set<string>();
     return raw.filter((g) => (g?.url && !seen.has(g.url) ? (seen.add(g.url), true) : false));
@@ -88,7 +90,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
       await refreshCart();
       if (buyNow) { router.push("/checkout"); return; }
       setAdded(true); setTimeout(() => setAdded(false), 8000);
-      toast("✓ " + t.addedToCart + " · " + stripDemoTag(product.name) + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : ""), "ok");
+      toast("✓ " + t.addedToCart + " · " + productName(product, lang) + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : ""), "ok");
       openCart();
     } catch (e: any) { toast(e?.message || t.addFailed, "err"); }
     finally { setAdding(false); }
@@ -106,9 +108,9 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
           {gallery.length > 1 && (
             <div className="hidden md:flex flex-col gap-2 max-h-[440px] overflow-y-auto no-scrollbar pb-1 shrink-0" role="tablist" aria-orientation="vertical" aria-label="Galerie">
               {gallery.map((g, i) => (
-                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || stripDemoTag(product.name)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || productName(product, lang)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                   className={"relative w-[68px] h-[68px] shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition active:scale-95 " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                  <SmartImage src={g.url} alt={stripDemoTag(g.alt) || stripDemoTag(product.name)} fill sizes="68px" className="object-cover" />
+                  <SmartImage src={g.url} alt={stripDemoTag(g.alt) || productName(product, lang)} fill sizes="68px" className="object-cover" />
                   {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[8px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                 </button>
               ))}
@@ -123,7 +125,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
               role={gallery.length ? "button" : undefined} aria-label={lang === "ar" ? "تكبير الصورة" : lang === "en" ? "Zoom image" : "Zoomer l'image"}>
               {currentImg ? (
                 <div className="h-full w-full transition-transform duration-200 ease-out" style={{ transform: zoom ? "scale(2.1)" : "scale(1)", transformOrigin: origin }}>
-                  <SmartImage src={currentImg.url} alt={stripDemoTag(currentImg.alt) || stripDemoTag(product.name)} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+                  <SmartImage src={currentImg.url} alt={stripDemoTag(currentImg.alt) || productName(product, lang)} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
                 </div>
               ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
               {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card z-10">-{off}%</span>}
@@ -140,9 +142,9 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
             {gallery.length > 1 && (
               <div className="md:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
                 {gallery.map((g, i) => (
-                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || stripDemoTag(product.name)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || productName(product, lang)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                     className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                    <SmartImage src={g.url} alt={stripDemoTag(g.alt) || stripDemoTag(product.name)} fill sizes="80px" className="object-cover" />
+                    <SmartImage src={g.url} alt={stripDemoTag(g.alt) || productName(product, lang)} fill sizes="80px" className="object-cover" />
                     {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                   </button>
                 ))}
@@ -247,6 +249,19 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
 
         {/* delivery window + who ships / who sells / returns / payment (Amazon order) */}
         <dl className="mt-4 space-y-1.5 text-[12.5px]">
+          {deliveryFeeDh != null && (
+            <div className="flex gap-3">
+              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.deliveryFee}</dt>
+              <dd className="min-w-0 text-ink">
+                {deliveryFeeDh > 0
+                  ? <b className="font-black">{deliveryFeeDh} DH</b>
+                  : <b className="font-black text-pine">{t.deliveryFree}</b>}
+                {freeAboveDh != null && deliveryFeeDh > 0 && (
+                  <span className="text-[11.5px] text-stone-500"> · {t.freeDeliveryFrom} {freeAboveDh} DH</span>
+                )}
+              </dd>
+            </div>
+          )}
           {(deliveryFrom || deliveryTo) && (
             <div className="flex gap-3">
               <dt className="w-32 shrink-0 font-bold text-stone-500">{t.delivery}</dt>
@@ -258,7 +273,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
           )}
         </dl>
       </div>
-      {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={product.name} lang={lang} />}
+      {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={productName(product, lang)} lang={lang} />}
     </div>
 
     {/* mobile sticky buy bar — the CTA is always one thumb away (Amazon parity) */}

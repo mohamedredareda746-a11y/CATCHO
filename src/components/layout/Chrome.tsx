@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight, ChevronUp, LayoutGrid, UserRound } from "lucide-react";
 import { madShort, variantLabel } from "@/lib/logic";
+import { productName } from "@/lib/displayText";
 import { SkeletonCard } from "@/components/ui/anim";
 import { useApp } from "@/components/AppProvider";
 import { LANGS, type Lang } from "@/lib/i18n";
@@ -195,9 +196,9 @@ export function Header() {
                   <div className="space-y-2">
                     {g.items.map((it: any, i: number) => (
                       <div key={i} className="flex gap-2.5 rounded-2xl border border-line p-2.5 items-center">
-                        {it.product?.images?.[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.product.images[0]} alt={it.product.name} className="h-14 w-14 rounded-xl object-cover border border-line" /> : <div className="h-14 w-14 rounded-xl bg-sand grid place-items-center text-xl">🛍️</div>}
+                        {it.product?.images?.[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.product.images[0]} alt={productName(it.product, lang)} className="h-14 w-14 rounded-xl object-cover border border-line" /> : <div className="h-14 w-14 rounded-xl bg-sand grid place-items-center text-xl">🛍️</div>}
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-sm leading-tight line-clamp-1">{it.product?.name}</p>
+                          <p className="font-bold text-sm leading-tight line-clamp-1">{productName(it.product, lang)}</p>
                           {it.variant && <p className="text-[11px] text-stone-500">{variantLabel(it.variant)}</p>}
                           <div className="mt-1 flex items-center gap-2">
                             <button aria-label="-" onClick={() => void setQty(it, Math.max(0, it.qty - 1))} className="h-6 w-6 rounded-full border border-line grid place-items-center hover:border-pine"><Minus size={12} /></button>
@@ -261,7 +262,7 @@ export function Footer({ initial }: { initial?: any }) {
           {(foot?.popular || []).slice(0, 5).map((pr: any) => (
             <li key={pr.id}><Link className="group flex items-center gap-2.5 hover:text-gold" href={"/product/" + pr.slug}>
               {pr.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={pr.image} alt="" loading="lazy" className="h-9 w-11 rounded-lg object-cover border border-white/15 group-hover:scale-105 transition shrink-0" /> : <span className="h-9 w-11 rounded-lg bg-white/10 grid place-items-center shrink-0" aria-hidden>🛍️</span>}
-              <span className="min-w-0"><span className="block truncate max-w-[150px]">{pr.name}</span><span className="block text-[11px] text-gold font-bold">{madShort(pr.priceCents)}</span></span>
+              <span className="min-w-0"><span className="block truncate max-w-[150px]">{lang === "ar" && pr.nameAr ? pr.nameAr : pr.name}</span><span className="block text-[11px] text-gold font-bold">{madShort(pr.priceCents)}</span></span>
             </Link></li>
           ))}
           {!foot && <li className="text-white/40">…</li>}

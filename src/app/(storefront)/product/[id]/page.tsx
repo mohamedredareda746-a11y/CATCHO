@@ -12,7 +12,7 @@ import { Reveal } from "@/components/ui/anim";
 import { madShort, productStock, attributeLabel } from "@/lib/logic";
 import { ChevronDown, Heart, Share2, Info } from "lucide-react";
 import { loadDB } from "@/lib/db";
-import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
+import { cleanBrandName, usableDescription, stripDemoTag, productName, productText } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BundleAddButton } from "@/components/BundleAddButton";
 import { getProductById } from "@/lib/catalogQuery";
@@ -26,8 +26,10 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const p = await getProductById(params.id).catch(() => null);
   if (!p) return { title: "Produit | Catch Tanger" };
   // never leak demo wording into <title>, meta description or share cards
-  const name = stripDemoTag(p.name);
-  const desc = (usableDescription(p.metaDescription) || usableDescription(p.shortDescription) || usableDescription(p.description) || name).slice(0, 160);
+  const metaLang = (() => { try { const v = cookies().get("catch_lang")?.value; return v === "fr" || v === "en" ? v : "ar"; } catch { return "ar"; } })();
+  const name = productName(p, metaLang);
+  const lang = metaLang;
+  const desc = (usableDescription(p.metaDescription) || productText(p, "short", lang) || productText(p, "long", lang) || name).slice(0, 160);
   const img = p.gallery?.[0]?.url || p.images[0];
   const kw = [p.brand, ...(p.keywords || []), ...(p.tags || [])].filter(Boolean).join(", ");
   return {
@@ -49,6 +51,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
   const t = DICTS[lang];
   const p = products.find((x) => x.id === params.id || x.slug === params.id) || db.products.find((x) => (x.id === params.id || x.slug === params.id) && x.status === "active");
   if (!p) notFound();
+  const name = productName(p, lang);
   const m = merchants.get(p.merchantId);
   const cat = db.categories.find((c) => c.id === p.categoryId);
   const parent = cat?.parentId ? db.categories.find((c) => c.id === cat.parentId) : undefined;
@@ -71,8 +74,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: p.name,
-    description: p.shortDescription || p.description,
+    name,
+    description: productText(p, "short", lang) || productText(p, "long", lang),
     sku: p.sku,
     brand: { "@type": "Brand", name: p.brand },
     ...(p.gallery?.[0]?.url || p.images[0] ? { image: [p.gallery?.[0]?.url || p.images[0]] } : {}),
@@ -96,6 +99,11 @@ export default function ProductPage({ params }: { params: { id: string } }) {
   const deliveryTo = fmtDate(m?.city === "Tanger" ? 4 : 7);
   const deliverToCity = (() => {
     try { const c = cookies().get("catch_city")?.value; return c ? decodeURIComponent(c) : "Tanger"; } catch { return "Tanger"; }
+  })();
+  const deliveryFeeDh = (() => {
+    const st: any = (db as any).settings || {};
+    const fee = deliverToCity === "Tanger" ? st.deliveryFeeTangierCents : st.deliveryFeeOtherCents;
+    return typeof fee === "number" ? Math.round(fee / 100) : undefined;
   })();
   const galleryImages = [...new Set([...(p.gallery || []).map((g) => g.url), ...(p.images || [])].filter(Boolean))].slice(0, 10);
   const summary = summarizeReviews(reviews as any[], lang2);
@@ -122,19 +130,19 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <Link href="/shop" className="hover:text-pine font-semibold">{t.shop}</Link> ›{" "}
         {parent && <><Link href={"/shop?category=" + parent.id} className="hover:text-pine font-semibold">{catName(parent.name, lang)}</Link> ›{" "}</>}
         {cat && <><Link href={"/shop?category=" + cat.id} className="hover:text-pine font-semibold">{catName(cat.name, lang)}</Link> ›{" "}</>}
-        <span className="text-ink font-semibold line-clamp-1">{stripDemoTag(p.name)}</span>
+        <span className="text-ink font-semibold line-clamp-1">{name}</span>
       </nav>
 
       <section id="top" className="scroll-mt-32">
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}
-        deliveryFrom={deliveryFrom} deliveryTo={deliveryTo} deliverTo={deliverToCity}
+        deliveryFrom={deliveryFrom} deliveryTo={deliveryTo} deliverTo={deliverToCity} deliveryFeeDh={deliveryFeeDh}
 >
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
           <span className="chip bg-sand font-bold">{p.brand}</span>
           {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{stripDemoTag(p.name)}</h1>
-        {usableDescription(p.shortDescription) && <p className="mt-2 text-stone-600 leading-relaxed">{usableDescription(p.shortDescription)}</p>}
+        <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{name}</h1>
+        {productText(p, "short", lang) && <p className="mt-2 text-stone-600 leading-relaxed">{productText(p, "short", lang)}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Stars avg={avg} count={p.ratingCount} />
           <a href="#reviews" className="text-xs text-stone-400 hover:text-pine font-semibold">{p.ratingCount > 0 ? `${p.ratingCount} ${t.ratingsFromOrders}` : t.noReviewsYet}</a>
@@ -178,8 +186,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                 </div>
               ))}
             </dl>
-            {usableDescription(p.shortDescription) && (
-              <p className="mt-3 text-[13px] leading-relaxed text-stone-700">{usableDescription(p.shortDescription)}</p>
+            {productText(p, "short", lang) && (
+              <p className="mt-3 text-[13px] leading-relaxed text-stone-700">{productText(p, "short", lang)}</p>
             )}
           </div>
         </details>
@@ -194,15 +202,15 @@ export default function ProductPage({ params }: { params: { id: string } }) {
           </details>
         )}
 
-        {usableDescription(p.description) && (
+        {productText(p, "long", lang) && (
           <details className="group mt-3 rounded-2xl bg-white border border-line overflow-hidden">
             <summary className="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer list-none font-bold min-h-[48px]">
               {t.productDesc}
               <ChevronDown size={18} className="text-stone-400 transition group-open:rotate-180" aria-hidden />
             </summary>
             <div className="px-4 pb-4 border-t border-line/70 pt-3">
-              {usableDescription(p.shortDescription) && <p className="text-[13px] font-semibold text-stone-800">{usableDescription(p.shortDescription)}</p>}
-              <p className="mt-1.5 text-[13px] leading-relaxed text-stone-700 whitespace-pre-wrap">{usableDescription(p.description)}</p>
+              {productText(p, "short", lang) && <p className="text-[13px] font-semibold text-stone-800">{productText(p, "short", lang)}</p>}
+              <p className="mt-1.5 text-[13px] leading-relaxed text-stone-700 whitespace-pre-wrap">{productText(p, "long", lang)}</p>
             </div>
           </details>
         )}
@@ -230,7 +238,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             <div className="px-4 pb-4 border-t border-line/70 pt-3 grid grid-cols-3 sm:grid-cols-5 gap-2">
               {galleryImages.map((src, i) => (
                 <span key={i} className="relative aspect-square rounded-xl overflow-hidden border border-line bg-sand">
-                  <SmartImage src={src} alt={stripDemoTag(p.name) + " " + (i + 1)} fill sizes="120px" className="object-cover" />
+                  <SmartImage src={src} alt={name + " " + (i + 1)} fill sizes="120px" className="object-cover" />
                 </span>
               ))}
             </div>
@@ -251,9 +259,9 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                     {i > 0 && <span className="text-stone-400 font-black text-lg" aria-hidden>+</span>}
                     <Link href={canonicalOf(x)} className="block w-24 shrink-0">
                       <span className="relative block w-24 h-24 rounded-xl overflow-hidden border border-line bg-sand">
-                        {x.images[0] && <SmartImage src={x.images[0]} alt={stripDemoTag(x.name)} fill sizes="96px" className="object-cover" />}
+                        {x.images[0] && <SmartImage src={x.images[0]} alt={productName(x, lang)} fill sizes="96px" className="object-cover" />}
                       </span>
-                      <span className="mt-1 block text-[10.5px] font-semibold text-stone-600 line-clamp-2 leading-tight">{stripDemoTag(x.name)}</span>
+                      <span className="mt-1 block text-[10.5px] font-semibold text-stone-600 line-clamp-2 leading-tight">{productName(x, lang)}</span>
                     </Link>
                   </div>
                 ))}
@@ -342,7 +350,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
           <Link href="/shop" className="hover:text-pine font-semibold">{t.shop}</Link> ›
           {parent && <><Link href={"/shop?category=" + parent.id} className="hover:text-pine font-semibold">{catName(parent.name, lang)}</Link> ›</>}
           {cat && <><Link href={"/shop?category=" + cat.id} className="hover:text-pine font-semibold">{catName(cat.name, lang)}</Link> ›</>}
-          <span className="text-ink font-semibold line-clamp-1">{stripDemoTag(p.name)}</span>
+          <span className="text-ink font-semibold line-clamp-1">{name}</span>
         </div>
       </nav>
 

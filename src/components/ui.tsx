@@ -9,7 +9,7 @@ import { SmartImage } from "@/components/ui/SmartImage";
 export { sellerTypeLabel } from "@/lib/logic";
 export { inputCls } from "@/lib/logic";
 import type { Product, Merchant } from "@/lib/types";
-import { cleanBrandName, stripDemoTag } from "@/lib/displayText";
+import { cleanBrandName, stripDemoTag, productName } from "@/lib/displayText";
 
 export function VerifiedBadge({ merchant, small, showDemo }: { merchant?: Merchant | null; small?: boolean; showDemo?: boolean }) {
   const { t } = useApp();
@@ -45,7 +45,7 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
       const firstBuyable = product.variants.find((v) => v.active !== false && v.stock > 0) || product.variants[0];
       await api("cart:add", { productId: product.id, variantId: firstBuyable?.id, qty: 1 }); await refreshCart();
       setMsg("✓"); setTimeout(() => setMsg(""), 1600);
-      toast("✓ " + product.name + " — " + t.addToCart, "ok");
+      toast("✓ " + productName(product, lang) + " — " + t.addedToCart, "ok");
     }
     catch (err: any) { setMsg(err.message); setTimeout(() => setMsg(""), 3000); toast(err.message, "err"); }
   };
@@ -53,14 +53,14 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
   return (
     <Link href={"/product/" + (product.slug || product.id)} className="group block rounded-2xl bg-white shadow-card overflow-hidden border border-line hover:ring-2 hover:ring-pine/30 focus-visible:ring-2 focus-visible:ring-pine">
       <div className="relative aspect-[4/3] bg-sand overflow-hidden">
-        {product.images[0] ? <SmartImage src={product.images[0]} alt={stripDemoTag(product.name)} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" /> : <div className="h-full w-full grid place-items-center text-5xl">🛍️</div>}
+        {product.images[0] ? <SmartImage src={product.images[0]} alt={productName(product, lang)} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" /> : <div className="h-full w-full grid place-items-center text-5xl">🛍️</div>}
         {product.compareAtCents && product.compareAtCents > product.priceCents && <span className="absolute top-2 start-2 rounded-full bg-clay text-white text-[11px] font-bold px-2 py-1">-{Math.round((1 - product.priceCents / product.compareAtCents) * 100)}%</span>}
         {sponsored && <span className="absolute top-2 end-2 rounded-full bg-gold text-ink text-[11px] font-black px-2 py-1 border border-yellow-600/40" title={t.sponsored}>{t.sponsored}</span>}
         {stock === 0 && <span className="absolute inset-0 bg-white/70 grid place-items-center font-bold text-stone-600">{t.outOfStock}</span>}
         {stock > 0 && stock <= 5 && <span className="absolute bottom-2 start-2 rounded-full bg-red-600 text-white text-[11px] font-bold px-2 py-1">{t.lowStock} · {stock}</span>}
       </div>
       <div className="p-3 sm:p-4">
-        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{stripDemoTag(product.name)}{compact && merchant?.verificationStatus === "verified" && <BadgeCheck size={14} className="inline-block ms-1 -mt-0.5 text-pine" aria-label={t.verifiedSeller} />}</p>
+        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{productName(product, lang)}{compact && merchant?.verificationStatus === "verified" && <BadgeCheck size={14} className="inline-block ms-1 -mt-0.5 text-pine" aria-label={t.verifiedSeller} />}</p>
         {compact ? (
           <div className="mt-1"><Stars avg={avg} count={product.ratingCount} /></div>
         ) : (

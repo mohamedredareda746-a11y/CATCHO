@@ -29,3 +29,26 @@ export const usableDescription = (value?: string | null): string => {
   if (!text || PLACEHOLDER.test(text)) return "";
   return text;
 };
+
+/**
+ * Buyer-facing product name. The staging catalogue carries Arabic copy in
+ * `nameAr`; the French `name` stays the source for the FR/EN switcher, so a
+ * missing translation simply falls back instead of showing an empty title.
+ */
+export const productName = (
+  product: { name?: string | null; nameAr?: string | null },
+  lang?: string
+): string => stripDemoTag(lang === "ar" && product?.nameAr ? product.nameAr : product?.name);
+
+/** Same rule for the two description fields. */
+export const productText = (
+  product: { shortDescription?: string | null; shortDescriptionAr?: string | null; description?: string | null; descriptionAr?: string | null },
+  field: "short" | "long",
+  lang?: string
+): string => {
+  const ar = lang === "ar";
+  const value = field === "short"
+    ? (ar ? product.shortDescriptionAr || product.shortDescription : product.shortDescription)
+    : (ar ? product.descriptionAr || product.description : product.description);
+  return usableDescription(value);
+};

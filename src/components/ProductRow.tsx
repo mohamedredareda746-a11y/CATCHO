@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ShoppingBag, Star, BadgeCheck, Truck } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, productStock } from "@/lib/logic";
-import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
+import { cleanBrandName, usableDescription, stripDemoTag, productName } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
 import type { Product, Merchant } from "@/lib/types";
 
@@ -40,9 +40,9 @@ export function ProductRow({
   const colorDots = [...new Map((product.variants || []).filter((v) => v.colorHex).map((v) => [v.colorName?.toLowerCase() || v.colorHex, v.colorHex as string])).values()];
   const sizes = [...new Set((product.variants || []).filter((v) => v.size && v.active !== false).map((v) => v.size as string))].slice(0, 4);
   const freeDelivery = !!freeDeliveryFromCents && product.priceCents >= freeDeliveryFromCents;
-  const name = stripDemoTag(product.name);
+  const name = productName(product, lang);
   const sellerName = cleanBrandName(merchant?.name);
-  const description = usableDescription(product.shortDescription) || usableDescription(product.description);
+  const description = usableDescription(lang === "ar" ? product.shortDescriptionAr || product.shortDescription : product.shortDescription) || usableDescription(lang === "ar" ? product.descriptionAr || product.description : product.description);
   const href = "/product/" + (product.slug || product.id);
 
   const add = async (e: React.MouseEvent) => {
@@ -53,7 +53,7 @@ export function ProductRow({
       await refreshCart();
       setMsg("✓");
       setTimeout(() => setMsg(""), 1600);
-      toast("✓ " + name + " — " + t.addToCart, "ok");
+      toast("✓ " + name + " — " + t.addedToCart, "ok");
     } catch (err: any) {
       setMsg(err.message);
       setTimeout(() => setMsg(""), 3000);
