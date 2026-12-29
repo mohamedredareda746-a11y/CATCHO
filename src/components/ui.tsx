@@ -76,7 +76,7 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
             <span className="text-lg font-extrabold text-pine">{madShort(product.priceCents)}</span>
             {product.compareAtCents && <span className="ms-2 text-sm text-stone-400 line-through">{madShort(product.compareAtCents)}</span>}
           </div>
-          <button onClick={add} disabled={stock === 0} className="rounded-full bg-pine text-white px-3 py-2 text-xs font-bold inline-flex items-center gap-1 hover:bg-pine2 disabled:opacity-40">
+          <button onClick={add} disabled={stock === 0} className="rounded-full bg-gold text-ink border border-yellow-600/50 px-3 py-2 text-xs font-black inline-flex items-center gap-1 hover:brightness-105 disabled:opacity-40">
             <ShoppingBag size={14} /> {msg || t.addToCart}
           </button>
         </div>
