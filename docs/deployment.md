@@ -2,6 +2,9 @@
 
 ## Environments
 - **Local dev:** `npm install && npm run dev` (binds 0.0.0.0:3000). Data persists in `data/db.json` (auto-seeded demo dataset, labelled).
+- **Staging:** production build served on `:3100` with its own env, database, uploads and build
+  dir (`.next-prod/`). Fully reproducible from the repo: `npm run staging:seed` recreates the
+  staging database from the app seeder. Step-by-step: `docs/staging.md`.
 - **Production:** Next.js standalone/Node server (or Vercel) + Supabase (Postgres/Auth/Storage).
 
 ## Quality gates (must pass before any deploy)

@@ -15,7 +15,8 @@
     "test:rls": "node supabase/tests/run-rls-local.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "check-env": "node scripts/check-env.mjs"
+    "check-env": "node scripts/check-env.mjs",
+    "staging:seed": "node scripts/staging-seed.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
