@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { stripDemoTag } from "@/lib/displayText";
-import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X } from "lucide-react";
+import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X, MapPin as Pin } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
 import { Stars, StarPicker, Field, inputCls } from "./ui";
@@ -15,7 +15,19 @@ import { rememberProduct } from "./RecentlyViewed";
  * color/size variant selection, per-variant stock and price, quantity, COD note.
  * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
  */
-export function ProductSection({ product, children, galleryFoot, freeAboveDh }: { product: Product; children: React.ReactNode; galleryFoot?: React.ReactNode; freeAboveDh?: number }) {
+export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, shipper, sellerName, returnsText }: {
+  product: Product;
+  children: React.ReactNode;
+  galleryFoot?: React.ReactNode;
+  freeAboveDh?: number;
+  /** formatted delivery window, e.g. "15 – 18 janvier" */
+  deliveryFrom?: string;
+  deliveryTo?: string;
+  deliverTo?: string;
+  shipper?: string;
+  sellerName?: string;
+  returnsText?: string;
+}) {
   const { t, api, refreshCart, toast, openCart, lang } = useApp();
   const router = useRouter();
   const groups = useMemo(() => groupVariants(product), [product]);
@@ -156,13 +168,23 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
         {sizesInColor.length > 0 && (
           <div className="mt-4">
             <p className="text-xs font-bold uppercase tracking-wide text-stone-500">{(t as any).size || "Taille"}{variant?.size ? <> : <span className="text-ink normal-case">{variant.size}</span></> : ""}</p>
-            <div className="flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={(t as any).size || "Taille"}>
+            <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="radiogroup" aria-label={t.size}>
               {sizesInColor.map((s) => {
                 const vs = inColor.filter((v: any) => v.size === s);
                 const avail = vs.some((v: any) => v.active !== false && v.stock > 0);
                 const active = variant?.size === s;
-                return <button key={s} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickSize(s)}
-                  className={"min-w-11 px-3 py-2 rounded-xl border text-sm font-bold transition active:scale-95 " + (active ? "bg-pine text-white border-pine shadow-card" : "bg-white border-line hover:border-pine/50") + (avail ? "" : " opacity-40 line-through cursor-not-allowed")}>{s}</button>;
+                const vPrice = variantPrice(product, vs[0]?.id);
+                const vStock = vs.reduce((sum: number, v: any) => sum + (v.active === false ? 0 : v.stock), 0);
+                return (
+                  <button key={s} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickSize(s)}
+                    className={"shrink-0 w-[38%] min-w-[120px] rounded-2xl border-2 p-2.5 text-start transition active:scale-[0.98] " + (active ? "border-pine bg-pine/5 shadow-card" : "border-line bg-white hover:border-pine/50") + (avail ? "" : " opacity-45")}>
+                    <span className="block text-[12.5px] font-bold text-ink leading-tight line-clamp-2">{s}</span>
+                    <span className="mt-1 block text-[12.5px] font-black text-ink">{madShort(vPrice)}</span>
+                    <span className={"mt-0.5 block text-[10.5px] font-bold " + (vStock === 0 ? "text-red-600" : vStock <= threshold ? "text-clay" : "text-pine")}>
+                      {vStock === 0 ? t.outOfStock : vStock <= threshold ? `${t.lowStock} · ${vStock}` : t.inStock}
+                    </span>
+                  </button>
+                );
               })}
             </div>
           </div>
@@ -191,7 +213,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           <span className="text-[11px] text-stone-400">{t.skuLabel} <span dir="ltr">{variant?.sku || product.sku}</span></span>
         </div>
         <p className="mt-3 flex flex-wrap items-baseline gap-2">
-          <span className="text-3xl font-black text-pine">{madShort(price)}</span>
+          <span className="text-3xl font-black text-ink">{madShort(price)}</span>
           {compare && compare > price && <><span className="text-lg text-stone-400 line-through font-semibold">{madShort(compare)}</span><span className="chip bg-clay text-white">-{off}%</span></>}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
@@ -204,6 +226,33 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           </button>
           <button disabled={!purchasable} onClick={() => void add(true)} className="btn-dark px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>
         </div>
+
+        {/* delivery window + who ships / who sells / returns / payment (Amazon order) */}
+        <dl className="mt-4 space-y-1.5 text-[12.5px]">
+          {(deliveryFrom || deliveryTo) && (
+            <div className="flex gap-3">
+              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.delivery}</dt>
+              <dd className="min-w-0 text-ink">
+                <b className="font-black">{deliveryFrom}</b>{deliveryTo ? " – " + deliveryTo : ""}
+                {deliverTo ? <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-stone-500"><Pin size={12} className="text-pine" /> {t.deliverTo} {deliverTo}</span> : null}
+              </dd>
+            </div>
+          )}
+          <div className="flex gap-3">
+            <dt className="w-32 shrink-0 font-bold text-stone-500">{t.shipperSeller}</dt>
+            <dd className="min-w-0 text-ink font-semibold truncate">{shipper || sellerName || "Catch"}</dd>
+          </div>
+          {returnsText && (
+            <div className="flex gap-3">
+              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.returns}</dt>
+              <dd className="min-w-0 text-ink">{returnsText}</dd>
+            </div>
+          )}
+          <div className="flex gap-3">
+            <dt className="w-32 shrink-0 font-bold text-stone-500">{t.cod}</dt>
+            <dd className="min-w-0 text-ink">{t.cod}</dd>
+          </div>
+        </dl>
       </div>
       {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={product.name} lang={lang} />}
     </div>
