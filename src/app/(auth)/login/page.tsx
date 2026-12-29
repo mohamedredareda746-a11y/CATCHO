@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useApp } from "@/components/AppProvider";
+
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || "catch1234";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,10 +34,12 @@ export default function LoginPage() {
       setError(e instanceof Error ? e.message : t.invalidLogin);
     }
   });
+  // Demo one-click accounts: the password comes from the (public, demo-only)
+  // NEXT_PUBLIC_DEMO_PASSWORD set for the environment; catch1234 is the default.
   const demo = async (email: string) => {
     setError("");
     try {
-      const d = await api("login", { email, password: "catch1234" });
+      const d = await api("login", { email, password: DEMO_PASSWORD });
       setUser(d.user);
       go(d.user);
     } catch (e) {
@@ -48,14 +52,14 @@ export default function LoginPage() {
       <Card>
         <CardHeader>
           <CardTitle>{t.welcomeBack}</CardTitle>
-          <p className="text-sm text-stone-500">Catch · Tanger</p>
+          <p className="text-sm text-stone-500">{t.loginSubtitle}</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} noValidate className="space-y-4">
             <FormError message={error} />
             <div className="space-y-1.5">
               <Label htmlFor="email">{t.email}</Label>
-              <Input id="email" type="email" dir="ltr" placeholder="vous@exemple.ma" aria-invalid={!!errors.email} {...register("email")} />
+              <Input id="email" type="email" dir="ltr" placeholder="you@example.ma" aria-invalid={!!errors.email} {...register("email")} />
               {errors.email && <p className="text-xs font-semibold text-red-600">{errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
@@ -75,12 +79,12 @@ export default function LoginPage() {
           </p>
           <div className="mt-6 border-t border-line pt-4">
             <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400">
-              Comptes démo (pré-lancement) — mot de passe: catch1234
+              {t.demoAccountsHint}
             </p>
             <div className="mt-2 grid gap-2">
-              <Button variant="secondary" onClick={() => demo("client@catch-demo.ma")}>👤 {t.demoData} — Client</Button>
-              <Button variant="secondary" onClick={() => demo("owner0@catch-demo.ma")}>🏪 {t.demoData} — Marchand (Médina Crafts)</Button>
-              <Button onClick={() => demo("admin@catch.ma")}>🛡️ {t.demoData} — Super Admin</Button>
+              <Button variant="secondary" onClick={() => demo("client@catch-demo.ma")}>👤 {t.demoCustomer}</Button>
+              <Button variant="secondary" onClick={() => demo("owner0@catch-demo.ma")}>🏪 {t.demoMerchant}</Button>
+              <Button onClick={() => demo("admin@catch.ma")}>🛡️ {t.demoAdmin}</Button>
             </div>
           </div>
         </CardContent>

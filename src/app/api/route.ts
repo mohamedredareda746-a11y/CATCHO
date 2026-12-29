@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Read-only actions allowed over GET. Everything else is POST-only, so a
  *  plain cross-site <img>/link can never trigger a state change (CSRF-safe
  *  dispatch). growth:visit only records an anonymous visit event. */
-const GET_ALLOWED = new Set(["me", "cart:get", "notifications", "orders:mine", "merchant:overview", "merchant:growthOverview", "merchant:reviewsList", "admin:overview", "admin:codReport", "growth:visit", "site:footer"]);
+const GET_ALLOWED = new Set(["store:handleAvailable", "me", "cart:get", "notifications", "orders:mine", "merchant:overview", "merchant:growthOverview", "merchant:reviewsList", "admin:overview", "admin:codReport", "growth:visit", "site:footer", "site:settings"]);
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB JSON guard (uploads use their own route)
 
 async function dispatch(req: NextRequest) {
@@ -47,6 +47,8 @@ async function dispatch(req: NextRequest) {
     const camp = campCode ? (db.qrCampaigns || []).find((c) => c.code === campCode && c.active) : undefined;
     const r = await handle(action, body, { user, guest: guestId(), qrMerchantId, campaign: camp ? { campaignId: camp.id, merchantId: camp.merchantId, code: camp.code } : undefined });
     const res = NextResponse.json(r.json, { status: r.status });
+    // Cart/account data is per-session: never let a proxy or the browser reuse it.
+    res.headers.set("Cache-Control", "no-store, max-age=0");
     // Campaign link landing: persist attribution for the checkout (30 days, httpOnly).
     if (action === "growth:visit" && (r.json as any)?.campaignCode) {
       res.cookies.set(CAMPAIGN_COOKIE, String((r.json as any).campaignCode), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30, secure: cookieSecure() });

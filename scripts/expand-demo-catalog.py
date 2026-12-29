@@ -208,15 +208,15 @@ for cat_id in CATS_ORDER:
         lo, hi = PRICE_RANGE[cat_id]
         price = round9(rng.randint(lo, hi))
         mkey = MERCH_BY_CAT[cat_id][i % len(MERCH_BY_CAT[cat_id])]
-        rc = rng.choice([0, 0, 2, 3, 5, 8, 12, 20])
-        avg = round(rng.uniform(3.8, 5.0), 1) if rc else 0
+        # AUD-02: never invent sales/view/rating numbers. Demo products start at
+        # zero; the storefront derives those signals from real orders, view
+        # events and published reviews (applyRealSignals in src/lib/logic.ts).
         top_id = cat.get("parentId") or cat_id
         specs.append({
             "catId": cat_id, "catSlug": cat["slug"], "topSlug": cat_by_id[top_id]["slug"],
             "merchantKey": mkey, "brand": MERCH_BRAND[mkey], "name": name, "slug": slug,
             "priceDh": price, "compareDh": round9(price * 1.25) if rng.random() < 0.3 else None,
-            "photo": POOL[pool_i], "sales": int(rng.random() ** 1.5 * 140), "views": rng.randint(20, 900),
-            "ratingCount": rc, "ratingSum": int(round(avg * rc)) if rc else 0,
+            "photo": POOL[pool_i], "sales": 0, "views": 0, "ratingCount": 0, "ratingSum": 0,
             "daysAgo": rng.randint(0, 55), "featured": rng.random() < 0.18,
             "short": f"{name} — chez {MERCH_SHORT[mkey]}, livraison rapide (démo).",
         })
@@ -271,8 +271,8 @@ def apply_json(path: Path):
             "categoryId": s["catId"], "brand": s["brand"], "priceCents": s["priceDh"] * 100,
             "images": [U(s["photo"])], "gallery": [{"url": U(s["photo"]), "alt": s["name"] + " — vue principale (démo)"}],
             "sku": "SKU-" + s["slug"][:8].upper().replace("-", "") + str(rng.randint(10, 99)),
-            "status": "active", "isDemo": True, "views": s["views"], "salesCount": s["sales"],
-            "ratingSum": s["ratingSum"], "ratingCount": s["ratingCount"], "createdAt": iso_days_ago(s["daysAgo"]),
+            "status": "active", "isDemo": True, "views": 0, "salesCount": 0,
+            "ratingSum": 0, "ratingCount": 0, "createdAt": iso_days_ago(s["daysAgo"]),
             "featured": s["featured"], "slug": s["slug"], "shortDescription": s["short"],
             "keywords": [s["topSlug"], s["catSlug"], "catch", "maroc"], "tags": [s["catSlug"]], "attributes": {},
         })
@@ -357,11 +357,8 @@ def apply_ts():
         opts.append(f'slug: {ts_str(s["slug"])}')
         opts.append(f'shortDescription: {ts_str(s["short"])}')
         opts.append(f'keywords: {ts_str([s["topSlug"], s["catSlug"], "catch", "maroc"])}')
-        opts.append(f'salesCount: {s["sales"]}')
-        opts.append(f'views: {s["views"]}')
-        if s["ratingCount"]:
-            opts.append(f'ratingSum: {s["ratingSum"]}')
-            opts.append(f'ratingCount: {s["ratingCount"]}')
+        # no salesCount / views / rating* here on purpose (AUD-02): demo rows
+        # never carry invented popularity numbers.
         opts.append(f'createdAt: daysAgo({s["daysAgo"]})')
         lines.append(
             f'    P({TS_VAR[s["merchantKey"]]}.id, {ts_str(s["name"])}, {ts_str(s["catId"])}, {ts_str(s["brand"])}, '

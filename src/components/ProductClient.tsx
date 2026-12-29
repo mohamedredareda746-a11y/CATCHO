@@ -1,7 +1,9 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X } from "lucide-react";
+import Link from "next/link";
+import { stripDemoTag, productName } from "@/lib/displayText";
+import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X, MapPin as Pin } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, variantPrice, groupVariants, variantLabel } from "@/lib/logic";
 import { Stars, StarPicker, Field, inputCls } from "./ui";
@@ -14,11 +16,27 @@ import { rememberProduct } from "./RecentlyViewed";
  * color/size variant selection, per-variant stock and price, quantity, COD note.
  * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
  */
-export function ProductSection({ product, children, galleryFoot, freeAboveDh }: { product: Product; children: React.ReactNode; galleryFoot?: React.ReactNode; freeAboveDh?: number }) {
+export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, deliveryFeeDh }: {
+  product: Product;
+  children: React.ReactNode;
+  galleryFoot?: React.ReactNode;
+  freeAboveDh?: number;
+  /** formatted delivery window, e.g. "15 – 18 janvier" */
+  deliveryFrom?: string;
+  deliveryTo?: string;
+  deliverTo?: string;
+  /** delivery fee for the buyer's city, in dirhams (0 = free) */
+  deliveryFeeDh?: number;
+}) {
   const { t, api, refreshCart, toast, openCart, lang } = useApp();
   const router = useRouter();
   const groups = useMemo(() => groupVariants(product), [product]);
-  const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => (product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: product.name }))), [product]);
+  const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => {
+    const raw: { url: string; alt?: string; colorName?: string }[] = product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: productName(product, lang) }));
+    // the same file can be listed twice ("other angle") — never show a fake gallery counter
+    const seen = new Set<string>();
+    return raw.filter((g) => (g?.url && !seen.has(g.url) ? (seen.add(g.url), true) : false));
+  }, [product]);
   const [colorName, setColorName] = useState<string | undefined>(() => groups.colors.find((c) => c.variants.some((v) => v.active !== false && v.stock > 0))?.name || groups.colors[0]?.name);
   const [size, setSize] = useState<string | undefined>(undefined);
   const [variantId, setVariantId] = useState<string>(() => {
@@ -30,6 +48,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [added, setAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => { rememberProduct(product); api("product:view", { productId: product.id }).catch(() => {}); }, []); // eslint-disable-line
@@ -64,20 +83,24 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
     setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
   };
   const add = async (buyNow: boolean) => {
+    if (adding) return;
+    setAdding(true);
     try {
       await api("cart:add", { productId: product.id, variantId: variant?.id, qty });
       await refreshCart();
       if (buyNow) { router.push("/checkout"); return; }
-      setAdded(true); setTimeout(() => setAdded(false), 1800);
-      toast("✓ " + product.name + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : "") + " — " + t.addToCart, "ok");
+      setAdded(true); setTimeout(() => setAdded(false), 8000);
+      toast("✓ " + t.addedToCart + " · " + productName(product, lang) + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : ""), "ok");
       openCart();
-    } catch (e: any) { toast(e.message, "err"); }
+    } catch (e: any) { toast(e?.message || t.addFailed, "err"); }
+    finally { setAdding(false); }
   };
   const price = variantPrice(product, variant?.id);
   const compare = product.compareAtCents ? product.compareAtCents + (variant?.priceDeltaCents || 0) : undefined;
   const off = compare && compare > price ? Math.round((1 - price / compare) * 100) : 0;
 
   return (
+    <>
     <div className="mt-5 grid lg:grid-cols-2 gap-8 items-start">
       <div>
         <div className="flex gap-3 items-start">
@@ -85,9 +108,9 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           {gallery.length > 1 && (
             <div className="hidden md:flex flex-col gap-2 max-h-[440px] overflow-y-auto no-scrollbar pb-1 shrink-0" role="tablist" aria-orientation="vertical" aria-label="Galerie">
               {gallery.map((g, i) => (
-                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || productName(product, lang)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                   className={"relative w-[68px] h-[68px] shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition active:scale-95 " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                  <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="68px" className="object-cover" />
+                  <SmartImage src={g.url} alt={stripDemoTag(g.alt) || productName(product, lang)} fill sizes="68px" className="object-cover" />
                   {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[8px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                 </button>
               ))}
@@ -102,7 +125,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
               role={gallery.length ? "button" : undefined} aria-label={lang === "ar" ? "تكبير الصورة" : lang === "en" ? "Zoom image" : "Zoomer l'image"}>
               {currentImg ? (
                 <div className="h-full w-full transition-transform duration-200 ease-out" style={{ transform: zoom ? "scale(2.1)" : "scale(1)", transformOrigin: origin }}>
-                  <SmartImage src={currentImg.url} alt={currentImg.alt || product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+                  <SmartImage src={currentImg.url} alt={stripDemoTag(currentImg.alt) || productName(product, lang)} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
                 </div>
               ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
               {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card z-10">-{off}%</span>}
@@ -113,14 +136,15 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
                 <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={(e) => { e.stopPropagation(); setImgIdx((imgIdx + 1) % gallery.length); }} className="absolute top-1/2 -translate-y-1/2 end-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition z-10"><ChevronRight size={18} className="rtl:rotate-180" /></button>
               </>}
             </div>
-            <p className="hidden [@media(pointer:fine)]:block mt-2 text-center text-[11px] text-stone-400">{t.zoomHint}</p>
+            <p className="mt-2 text-center text-[11px] text-stone-400 hidden [@media(pointer:fine)]:block">{t.zoomHint}</p>
+            <p className="mt-2 text-center text-[11px] text-stone-400 [@media(pointer:fine)]:hidden">{t.tapZoom}</p>
             {/* horizontal thumbnail strip (mobile) */}
             {gallery.length > 1 && (
               <div className="md:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
                 {gallery.map((g, i) => (
-                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(g.alt || product.name) + " " + (i + 1)} onClick={() => setImgIdx(i)}
+                  <button key={i} role="tab" aria-selected={i === imgIdx} aria-label={(stripDemoTag(g.alt) || productName(product, lang)) + " " + (i + 1)} onClick={() => setImgIdx(i)}
                     className={"relative w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-sand transition " + (i === imgIdx ? "border-pine ring-2 ring-pine/25" : "border-line hover:border-pine/50")}>
-                    <SmartImage src={g.url} alt={g.alt || product.name} fill sizes="80px" className="object-cover" />
+                    <SmartImage src={g.url} alt={stripDemoTag(g.alt) || productName(product, lang)} fill sizes="80px" className="object-cover" />
                     {g.colorName && <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] font-bold py-0.5 truncate px-1">{g.colorName}</span>}
                   </button>
                 ))}
@@ -155,13 +179,23 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
         {sizesInColor.length > 0 && (
           <div className="mt-4">
             <p className="text-xs font-bold uppercase tracking-wide text-stone-500">{(t as any).size || "Taille"}{variant?.size ? <> : <span className="text-ink normal-case">{variant.size}</span></> : ""}</p>
-            <div className="flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={(t as any).size || "Taille"}>
+            <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="radiogroup" aria-label={t.size}>
               {sizesInColor.map((s) => {
                 const vs = inColor.filter((v: any) => v.size === s);
                 const avail = vs.some((v: any) => v.active !== false && v.stock > 0);
                 const active = variant?.size === s;
-                return <button key={s} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickSize(s)}
-                  className={"min-w-11 px-3 py-2 rounded-xl border text-sm font-bold transition active:scale-95 " + (active ? "bg-pine text-white border-pine shadow-card" : "bg-white border-line hover:border-pine/50") + (avail ? "" : " opacity-40 line-through cursor-not-allowed")}>{s}</button>;
+                const vPrice = variantPrice(product, vs[0]?.id);
+                const vStock = vs.reduce((sum: number, v: any) => sum + (v.active === false ? 0 : v.stock), 0);
+                return (
+                  <button key={s} role="radio" aria-checked={active} disabled={!avail} onClick={() => pickSize(s)}
+                    className={"shrink-0 w-[38%] min-w-[120px] rounded-2xl border-2 p-2.5 text-start transition active:scale-[0.98] " + (active ? "border-pine bg-pine/5 shadow-card" : "border-line bg-white hover:border-pine/50") + (avail ? "" : " opacity-45")}>
+                    <span className="block text-[12.5px] font-bold text-ink leading-tight line-clamp-2">{s}</span>
+                    <span className="mt-1 block text-[12.5px] font-black text-ink">{madShort(vPrice)}</span>
+                    <span className={"mt-0.5 block text-[10.5px] font-bold " + (vStock === 0 ? "text-red-600" : vStock <= threshold ? "text-clay" : "text-pine")}>
+                      {vStock === 0 ? t.outOfStock : vStock <= threshold ? `${t.lowStock} · ${vStock}` : t.inStock}
+                    </span>
+                  </button>
+                );
               })}
             </div>
           </div>
@@ -182,30 +216,77 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           <span className={"chip " + (variant?.active === false ? "bg-red-100 text-red-700" : stock === 0 ? "bg-red-100 text-red-700" : stock <= threshold ? "bg-clay/15 text-clay" : "bg-pine/10 text-pine")}>
             {variant?.active === false ? (lang === "ar" ? "غير متاح" : lang === "en" ? "Unavailable" : "Indisponible") : stock === 0 ? t.outOfStock : stock <= threshold ? `${lang === "ar" ? "بقي" : lang === "en" ? "Only" : "Plus que"} ${stock} — ${t.lowStock}` : t.inStock}
           </span>
-          <div className="inline-flex items-center rounded-full border border-line bg-white" aria-label={t.quantity}>
-            <button aria-label="-" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-            <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
-            <button aria-label="+" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
+          <div className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-1" role="group" aria-label={t.quantity}>
+            <button type="button" aria-label="-" disabled={qty <= 1} className="h-8 w-8 grid place-items-center font-black hover:text-pine disabled:opacity-30" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+            <span className="w-7 text-center font-bold tabular-nums" aria-live="polite">{qty}</span>
+            <button type="button" aria-label="+" disabled={qty >= Math.max(1, stock)} className="h-8 w-8 grid place-items-center font-black hover:text-pine disabled:opacity-30" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
           </div>
-          <span className="text-[11px] text-stone-400">SKU {variant?.sku || product.sku}</span>
+          <span className="text-[11px] text-stone-400">{t.skuLabel} <span dir="ltr">{variant?.sku || product.sku}</span></span>
         </div>
         <p className="mt-3 flex flex-wrap items-baseline gap-2">
-          <span className="text-3xl font-black text-pine">{madShort(price)}</span>
+          <span className="text-3xl font-black text-ink">{madShort(price)}</span>
           {compare && compare > price && <><span className="text-lg text-stone-400 line-through font-semibold">{madShort(compare)}</span><span className="chip bg-clay text-white">-{off}%</span></>}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
           <span className="chip bg-gold/20 text-yellow-900 border border-gold/50"><Banknote size={13} /> {t.cod}</span>
-          {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} MAD</span>}
+          {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} DH</span>}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button disabled={!purchasable} onClick={() => void add(false)} className="btn-primary px-6 py-3 text-base">
-            {added ? <><Check size={18} className="animate-check-pop" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
+          <button type="button" disabled={!purchasable || adding} onClick={() => void add(false)} className="btn-sun px-6 py-3 text-base font-black disabled:opacity-60 disabled:cursor-not-allowed">
+            {!purchasable ? <>{t.outOfStock}</> : added ? <><Check size={18} className="animate-check-pop" /> {t.addedToCart}</> : adding ? <><ShoppingBag size={18} className="animate-pulse" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
           </button>
-          <button disabled={!purchasable} onClick={() => void add(true)} className="btn-gold px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>
+          <button type="button" disabled={!purchasable || adding} onClick={() => void add(true)} className="btn-dark px-6 py-3 text-base disabled:opacity-60"><Zap size={18} />{t.buyNow}</button>
         </div>
+        {/* inline confirmation — the buyer always sees the result, even if the drawer is closed */}
+        <div aria-live="polite" className="min-h-0">
+          {added && (
+            <div role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-pine/30 bg-pine/10 px-3 py-2 text-[12.5px] font-bold text-pine animate-fade-in">
+              <Check size={15} /> {t.addedToCart}
+              <Link href="/cart" className="ms-auto inline-flex items-center gap-1 rounded-full bg-pine px-3 py-1.5 text-[12px] font-bold text-white">{t.viewCart}</Link>
+            </div>
+          )}
+        </div>
+
+        {/* delivery window + who ships / who sells / returns / payment (Amazon order) */}
+        <dl className="mt-4 space-y-1.5 text-[12.5px]">
+          {deliveryFeeDh != null && (
+            <div className="flex gap-3">
+              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.deliveryFee}</dt>
+              <dd className="min-w-0 text-ink">
+                {deliveryFeeDh > 0
+                  ? <b className="font-black">{deliveryFeeDh} DH</b>
+                  : <b className="font-black text-pine">{t.deliveryFree}</b>}
+                {freeAboveDh != null && deliveryFeeDh > 0 && (
+                  <span className="text-[11.5px] text-stone-500"> · {t.freeDeliveryFrom} {freeAboveDh} DH</span>
+                )}
+              </dd>
+            </div>
+          )}
+          {(deliveryFrom || deliveryTo) && (
+            <div className="flex gap-3">
+              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.delivery}</dt>
+              <dd className="min-w-0 text-ink">
+                <b className="font-black">{deliveryFrom}</b>{deliveryTo ? " – " + deliveryTo : ""}
+                {deliverTo ? <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-stone-500"><Pin size={12} className="text-pine" /> {t.deliverTo} {deliverTo}</span> : null}
+              </dd>
+            </div>
+          )}
+        </dl>
       </div>
-      {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={product.name} lang={lang} />}
+      {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={productName(product, lang)} lang={lang} />}
     </div>
+
+    {/* mobile sticky buy bar — the CTA is always one thumb away (Amazon parity) */}
+    <div className="lg:hidden fixed bottom-0 inset-x-0 z-[60] border-t border-line bg-white/95 backdrop-blur px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
+      <div className="min-w-0">
+        <p className="text-base font-black text-ink leading-none">{madShort(price * qty)}</p>
+        {compare && compare > price && <p className="text-[10.5px] text-stone-400 line-through font-semibold leading-tight">{madShort(compare)}</p>}
+      </div>
+      <button type="button" disabled={!purchasable || adding} onClick={() => void add(false)} className="btn-sun ms-auto px-4 py-2.5 text-[13.5px] font-black disabled:opacity-60 disabled:cursor-not-allowed flex-1 max-w-[62%] justify-center">
+        {!purchasable ? t.outOfStock : added ? <><Check size={16} /> {t.addedToCart}</> : <><ShoppingBag size={16} />{t.addToCart}</>}
+      </button>
+    </div>
+    </>
   );
 }
 
@@ -246,13 +327,13 @@ export function ReportButton({ targetType, targetId, label }: { targetType: stri
   const [reason, setReason] = useState("Produit suspect / contrefait possible");
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  if (done) return <p className="text-xs text-pine font-bold">✓ Signalement envoyé</p>;
+  if (done) return <p className="text-xs text-pine font-bold">✓ {t.reportSent}</p>;
   return (
     <div>
       <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-600"><Flag size={13} /> {label}</button>
       {open && <div className="mt-2 rounded-2xl bg-white border border-line shadow-card p-3 grid gap-2 max-w-sm animate-fade-up">
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} aria-label="Motif du signalement">
-          <option>Produit suspect / contrefait possible</option><option>Marchand suspect</option><option>Description trompeuse</option><option>Avis inapproprié</option><option>Autre</option>
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} aria-label={t.reportReason}>
+          <option>{t.reportProductSuspicious}</option><option>{t.reportMerchantSuspicious}</option><option>{t.reportMisleading}</option><option>{t.reportInappropriate}</option><option>{t.reportOther}</option>
         </select>
         <button className="btn-danger w-full" onClick={async () => { try { await api("report", { targetType, targetId, reason }); setDone(true); } catch (e: any) { setError(e.message); } }}>{t.report}</button>
         {error && <p className="text-xs text-red-600">{error}</p>}
@@ -294,7 +375,7 @@ export function ProductReviews({ product, reviews }: { product: Product; reviews
         {reviews.map((r) => (
           <article key={r.id} className="rounded-2xl bg-white border border-line p-4 card-hover">
             <div className="flex items-center gap-2 flex-wrap">
-              <Stars avg={r.rating} count={1} />
+              <Stars avg={r.rating} count={0} />
               {r.verifiedPurchase && <span className="chip bg-pine/10 text-pine border border-pine/20">✓ {t.verifiedPurchase}</span>}
               {r.variantName && <span className="chip bg-sand text-stone-600">{r.variantName}</span>}
             </div>
@@ -318,7 +399,12 @@ export function ProductReviews({ product, reviews }: { product: Product; reviews
           </article>
         ))}
       </div>
-      {!total && <p className="mt-2 rounded-2xl bg-white border border-line p-4 text-sm text-stone-500">{t.leaveReviewAfterDelivery}</p>}
+      {!total && (
+        <div className="rounded-2xl bg-white border border-line p-4">
+          <p className="text-sm font-semibold text-stone-600">{t.noReviewsYet}</p>
+          <p className="mt-1 text-xs text-stone-400">{t.leaveReviewAfterDelivery}</p>
+        </div>
+      )}
     </div>
   );
 }

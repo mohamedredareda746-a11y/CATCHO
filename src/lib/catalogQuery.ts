@@ -1,5 +1,5 @@
 import { loadDB } from "./db";
-import { rankScore, productStock, parseRankWeights, foldText, categoryScopeIds, type RankWeights } from "./logic";
+import { rankScore, productStock, parseRankWeights, foldText, categoryScopeIds, applyRealSignals, type RankWeights } from "./logic";
 import type { Product, Merchant, Category } from "./types";
 import { isSupabaseConfigured } from "./supabase/client";
 import { createServerClientInstance } from "./supabase/server";
@@ -101,8 +101,12 @@ export function applyCatalogFilters(
     case "priceAsc": return [...filtered].sort((a, b) => a.priceCents - b.priceCents);
     case "priceDesc": return [...filtered].sort((a, b) => b.priceCents - a.priceCents);
     case "newest": return [...filtered].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    // AUD-02: "best" = real units sold (non-cancelled orders), then real average
+    // rating, then name — deterministic even when every signal is still zero.
     case "best": return [...filtered].sort((a, b) =>
-      (b.ratingCount ? b.ratingSum / b.ratingCount : 0) - (a.ratingCount ? a.ratingSum / a.ratingCount : 0));
+      b.salesCount - a.salesCount ||
+      (b.ratingCount ? b.ratingSum / b.ratingCount : 0) - (a.ratingCount ? a.ratingSum / a.ratingCount : 0) ||
+      a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     default: return [...filtered].sort(byRelevance);
   }
 }
@@ -128,7 +132,8 @@ async function queryLocal(query: CatalogQuery): Promise<CatalogResult> {
   const db = loadDB();
   const merchants = new Map(db.merchants.map((m) => [m.id, m]));
   const verifiedActive = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
-  const products = db.products.filter((p) => p.status === "active" && verifiedActive.has(p.merchantId));
+  // AUD-02: popularity signals are derived from real orders/views/reviews only.
+  const products = applyRealSignals(db.products.filter((p) => p.status === "active" && verifiedActive.has(p.merchantId)), db);
   const stores = db.merchants.filter((m) => verifiedActive.has(m.id));
   return finish(products, merchants, db.categories, statsFromOrders(db.orders), stores, query);
 }
@@ -218,7 +223,7 @@ export async function allActiveProducts(): Promise<{ products: Product[]; mercha
   const db = loadDB();
   const merchants = new Map(db.merchants.map((m) => [m.id, m]));
   const verifiedActive = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
-  return { products: db.products.filter((p) => p.status === "active" && verifiedActive.has(p.merchantId)), merchants, categories: db.categories };
+  return { products: applyRealSignals(db.products.filter((p) => p.status === "active" && verifiedActive.has(p.merchantId)), db), merchants, categories: db.categories };
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
@@ -240,7 +245,9 @@ export async function getProductById(id: string): Promise<Product | null> {
       }
     } catch (e) { console.error("[catalog] getProductById failed", e); }
   }
-  return loadDB().products.find((p) => (p.id === id || p.slug === id) && p.status === "active") || null;
+  const db = loadDB();
+  const found = db.products.find((p) => (p.id === id || p.slug === id) && p.status === "active");
+  return found ? applyRealSignals([found], db)[0] : null;
 }
 
 export async function getStoreBySlug(slug: string): Promise<Merchant | null> {

@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { cleanBrandName, usableDescription } from "@/lib/displayText";
 import { catalog } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
 import { VerifiedBadge } from "@/components/ui";
-import { sellerTypeLabel } from "@/lib/logic";
+import { sellerTypeLabel, merchantCategoryLabel } from "@/lib/logic";
+import { storeHref } from "@/lib/storeUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +25,12 @@ export default function StoresPage({ searchParams }: { searchParams: { q?: strin
       </form>
       <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {list.map((m) => (
-          <Link key={m.id} href={"/store/" + m.slug} className="rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover">
+          <Link key={m.id} href={storeHref(m)} className="rounded-3xl bg-white border border-line shadow-card overflow-hidden card-hover">
             <div className="h-32 bg-sand overflow-hidden">{m.cover ? <img src={m.cover} className="h-full w-full object-cover" alt="" /> : <img src="/img/covers/medina-crafts-tanger.jpg" className="h-full w-full object-cover" alt="" />}</div>
             <div className="p-4">
-              <p className="font-extrabold text-lg">{m.name}</p><div className="mt-1"><VerifiedBadge merchant={m} /></div>
-              <p className="text-xs text-stone-500 mt-1">{sellerTypeLabel(m.type, lang)} · {m.category} · {m.city} — {m.district}</p>
-              <p className="text-sm text-stone-600 mt-2 line-clamp-2">{m.description}</p>
+              <p className="font-extrabold text-lg">{cleanBrandName(m.name)}</p><div className="mt-1"><VerifiedBadge merchant={m} /></div>
+              <p className="text-xs text-stone-500 mt-1">{sellerTypeLabel(m.type, lang)} · {merchantCategoryLabel(m.category, lang)} · {m.city} — {m.district}</p>
+              {usableDescription(m.description) && <p className="text-sm text-stone-600 mt-2 line-clamp-2">{usableDescription(m.description)}</p>}
               <p className="text-xs font-bold text-pine mt-3">{products.filter((p) => p.merchantId === m.id).length} · {t.results} →</p>
             </div>
           </Link>

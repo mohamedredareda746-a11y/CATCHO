@@ -1,9 +1,9 @@
 import { loadDB, mutate, hashPassword, verifyPassword, dummyVerify } from "./db";
 import { slugFromName, uniqueSlug, normalizeTerms } from "./logic";
-import { uid, slugify, productStock, hasPerm, ADMIN_ROLE_PERMS, ADMIN_PERMISSIONS, merchantPermsFor, MERCHANT_PERMISSIONS, findDuplicateSku, deriveParentStatus, computeReturnRefundCents, canDeliveryTransition, codOutstandingCents, deliveryOtp, adminEffectivePerms, canManageAdmin, canGrantAdminRole, canGrantPermissions, isLastActiveBoss, campaignCodeFromName, merchantEntitlements, hasEntitlement, ENTITLEMENT_CATALOG, planById } from "./logic";
+import { uid, slugify, productStock, hasPerm, ADMIN_ROLE_PERMS, ADMIN_PERMISSIONS, merchantPermsFor, MERCHANT_PERMISSIONS, findDuplicateSku, deriveParentStatus, computeReturnRefundCents, canDeliveryTransition, codOutstandingCents, deliveryOtp, adminEffectivePerms, canManageAdmin, canGrantAdminRole, canGrantPermissions, isLastActiveBoss, campaignCodeFromName, merchantEntitlements, hasEntitlement, ENTITLEMENT_CATALOG, planById, applyRealSignals } from "./logic";
 import { createHash } from "crypto";
 import { audit, notify, getOrCreateCart, cartEnriched, checkout, restock, merchantOwnerId, applyStockDelta, restockItems, adjustSettlementForRefund, completeDelivery } from "./actions";
-import { paymentProviderStatus } from "./payments";
+import { paymentProviderStatus, ONLINE_PAYMENT_CONFIGURED } from "./payments";
 import { startSession, publicUser, appUserFromSupabase } from "./auth";
 import { isSupabaseConfigured } from "./supabase/client";
 import { createServerClientInstance } from "./supabase/server";
@@ -159,11 +159,25 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
       if (r.error || !r.parent) return err(r.error || "Échec de la commande.");
       return ok({ parent: parentView(loadDB(), r.parent), orders: r.orders, deduplicated: !!r.deduplicated }, r.deduplicated ? 200 : 201);
     }
+    case "site:settings": {
+      // Public, read-only checkout settings. Delivery pricing is read from the
+      // admin settings (AUD-07 — no hardcoded threshold in the UI) and online
+      // payment is only advertised when a REAL gateway adapter is configured
+      // (AUD-04 — the server rejects `paymentMethod=online` regardless).
+      return ok({
+        freeDeliveryAboveCents: parseInt(db.settings.freeDeliveryAboveCents || "0") || 0,
+        deliveryFeeTangierCents: parseInt(db.settings.deliveryFeeTangierCents || "0") || 0,
+        deliveryFeeOtherCents: parseInt(db.settings.deliveryFeeOtherCents || "0") || 0,
+        currency: db.settings.currency || "MAD",
+        onlinePaymentConfigured: ONLINE_PAYMENT_CONFIGURED(),
+      });
+    }
     case "site:footer": {
       // Public, read-only navigation data for the header side drawer + footer:
       // real departments (with live product counts) and popular products.
       const verifiedActive = new Set(db.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
-      const prods = db.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId));
+      // AUD-02: popularity comes from real orders / view events / reviews only.
+      const prods = applyRealSignals(db.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId)), db);
       const countOf = (cid: string) => prods.filter((x) => x.categoryId === cid).length;
       const imgOf = (x: any) => x.gallery?.[0]?.url || x.images?.[0] || undefined;
       const categories = db.categories.filter((c) => !c.parentId && c.active !== false).map((c) => {
@@ -174,7 +188,7 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
         return { id: c.id, slug: c.slug, icon: c.icon || "", image, name: c.name, count, children };
       }).filter((c) => c.count > 0);
       const popular = [...prods].sort((a, b) => (b.salesCount * 10 + b.views) - (a.salesCount * 10 + a.views)).slice(0, 6)
-        .map((x) => ({ id: x.id, slug: (x as any).slug || x.id, name: x.name, image: imgOf(x), priceCents: x.priceCents }));
+        .map((x) => ({ id: x.id, slug: (x as any).slug || x.id, name: x.name, nameAr: (x as any).nameAr, image: imgOf(x), priceCents: x.priceCents }));
       return ok({ categories, popular });
     }
     case "orders:mine": {
@@ -324,7 +338,8 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
       const m = myMerchant(db, u); if (!m) return err("Aucune boutique liée à ce compte.", 403);
       const perms = merchantPermsFor(u, m.ownerUserId === u!.id);
       const orders = db.orders.filter((o) => o.merchantId === m.id);
-      const products = db.products.filter((p) => p.merchantId === m.id);
+      // AUD-02: merchant "sales"/"best sellers" are derived from real orders.
+      const products = applyRealSignals(db.products.filter((p) => p.merchantId === m.id), db);
       return ok({
         merchant: m, orders, products, perms, isOwner: m.ownerUserId === u!.id,
         members: db.users.filter((x) => x.merchantId === m.id).map((x) => ({ id: x.id, name: x.name, email: x.email, merchantRole: x.merchantRole || (x.id === m.ownerUserId ? "owner" : "staff"), merchantPermissions: x.merchantPermissions || [], isOwner: x.id === m.ownerUserId })),
@@ -336,7 +351,7 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
           pendingReturns: db.returns.filter((r) => r.merchantId === m.id && r.status === "requested").length,
           total: orders.length,
           lowStock: products.filter((p) => productStock(p) <= parseInt(db.settings.lowStockThreshold || "5") && p.status === "active"),
-          bestSellers: [...products].sort((a, b) => b.salesCount - a.salesCount).slice(0, 5),
+          bestSellers: [...products].filter((p) => p.salesCount > 0).sort((a, b) => b.salesCount - a.salesCount || a.name.localeCompare(b.name)).slice(0, 5),
         },
         couriers: db.couriers.filter((c) => c.active),
         categories: db.categories,
@@ -542,12 +557,40 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
         return ok({ delivery: del });
       });
     }
+    case "store:handleAvailable": {
+      // Public read: "is @handle free?" — powers the live check in the store editor.
+      const wanted = String(body.handle || "").toLowerCase().trim();
+      if (!wanted) return ok({ available: false, reason: "empty" });
+      const { isValidHandle, RESERVED_HANDLES } = await import("./storeUrl");
+      if (!isValidHandle(wanted)) return ok({ available: false, reason: RESERVED_HANDLES.has(wanted) ? "reserved" : "format" });
+      const taken = db.merchants.some((m) => (m.handle || "").toLowerCase() === wanted && m.id !== body.merchantId)
+        || db.merchants.some((m) => (m.handleHistory || []).some((h) => h.handle.toLowerCase() === wanted && new Date(h.until) > new Date()));
+      return ok({ available: !taken, reason: taken ? "taken" : "" });
+    }
     case "merchant:updateStore": {
       const g = gateMerchant(db, u, "store.edit"); if (g.error) return g.error; const m = g.merchant;
       if (Array.isArray(body.deliveryMethods) && body.deliveryMethods.some((x: string) => !["pickup", "merchant_delivery", "courier", "third_party"].includes(x))) return err("Méthode de remise invalide.");
+      // Public handle: normalised, not reserved, unique, and the old one is kept as an
+      // alias for 12 months so QR codes and shared links never break.
+      const rawHandle = body.handle === undefined ? null : String(body.handle || "").toLowerCase().trim();
+      const { isValidHandle, citySlug } = await import("./storeUrl");
+      if (rawHandle !== null && rawHandle !== (m.handle || "")) {
+        if (!isValidHandle(rawHandle)) return err("Identifiant invalide : 3 à 30 caractères, minuscules, chiffres et tirets uniquement, et pas un mot réservé.");
+        const clash = db.merchants.some((x) => x.id !== m.id && ((x.handle || "").toLowerCase() === rawHandle
+          || (x.handleHistory || []).some((h) => h.handle.toLowerCase() === rawHandle && new Date(h.until) > new Date())));
+        if (clash) return err("Cet identifiant est déjà pris.", 409);
+      }
       return mutate((d) => {
         const mm = d.merchants.find((x) => x.id === m.id)!;
         const prev = mm.name;
+        if (rawHandle !== null && rawHandle !== (mm.handle || "")) {
+          if (mm.handle) {
+            const until = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString();
+            mm.handleHistory = [...(mm.handleHistory || []).filter((h) => h.handle !== mm.handle), { handle: mm.handle, until }];
+          }
+          mm.handle = rawHandle;
+        }
+        if (body.city) mm.citySlug = citySlug(body.city);
         Object.assign(mm, { name: body.name || mm.name, description: body.description ?? mm.description, logo: body.logo ?? mm.logo, cover: body.cover ?? mm.cover, phone: body.phone || mm.phone, openingHours: body.openingHours ?? mm.openingHours, returnPolicy: body.returnPolicy ?? mm.returnPolicy, deliveryMethods: body.deliveryMethods?.length ? body.deliveryMethods : mm.deliveryMethods, district: body.district || mm.district, city: body.city || mm.city, category: body.category ?? mm.category, address: body.address || mm.address });
         audit(d, u!, "store.update", mm.name, prev, mm.name);
         return ok({ merchant: mm });

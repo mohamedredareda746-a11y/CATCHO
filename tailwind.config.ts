@@ -12,7 +12,8 @@ export default {
         sand: "#F6F1E7",
         clay: "#C96F2E",
         gold: "#D9A441",
-        paper: "#FCFAF5",
+        sun: "#FFD814",
+        paper: "#FFFFFF",
         line: "#E7DFCE",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -32,8 +33,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["'Plus Jakarta Sans'", "Inter", "system-ui", "sans-serif"],
-        display: ["'Plus Jakarta Sans'", "Inter", "system-ui", "sans-serif"],
+        sans: ["'Plus Jakarta Sans Variable'", "'Plus Jakarta Sans'", "'Noto Sans Arabic Variable'", "Inter", "system-ui", "sans-serif"],
+        display: ["'Plus Jakarta Sans Variable'", "'Plus Jakarta Sans'", "'Noto Kufi Arabic Variable'", "'Noto Sans Arabic Variable'", "Inter", "system-ui", "sans-serif"],
+        arabic: ["'Noto Sans Arabic Variable'", "'Plus Jakarta Sans Variable'", "system-ui", "sans-serif"],
+        kufi: ["'Noto Kufi Arabic Variable'", "'Noto Sans Arabic Variable'", "system-ui", "sans-serif"],
       },
       boxShadow: {
         card: "0 8px 30px rgba(20,32,28,.08)",

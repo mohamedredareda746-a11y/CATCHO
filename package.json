@@ -2,7 +2,7 @@
   "name": "catch-marketplace",
   "version": "1.0.0",
   "private": true,
-  "description": "Catch \u2014 multi-vendor marketplace for Morocco (Tangier MVP)",
+  "description": "Catch — multi-vendor marketplace for Morocco (Tangier MVP)",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "next build",
@@ -15,9 +15,13 @@
     "test:rls": "node supabase/tests/run-rls-local.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "check-env": "node scripts/check-env.mjs"
+    "check-env": "node scripts/check-env.mjs",
+    "staging:seed": "node scripts/staging-seed.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/noto-kufi-arabic": "^6.0.0",
+    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-dialog": "^1.3.7",
     "@radix-ui/react-slot": "^1.5.5",
@@ -51,6 +55,7 @@
     "jsdom": "^25.0.1",
     "postcss": "^8.4.49",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "vitest": "^2.1.9"

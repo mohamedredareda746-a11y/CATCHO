@@ -4,6 +4,7 @@ import { BadgeCheck, ExternalLink } from "lucide-react";
 import { merchantContext, MerchantShell, Denied } from "../_shared";
 import StoreForm from "@/components/merchant/StoreForm";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { storeHref } from "@/lib/storeUrl";
 
 export const metadata = { title: "Profil de la boutique — Catch Marchand" };
 
@@ -22,7 +23,7 @@ export default async function MerchantStoreProfile() {
           </p>
           <p className="text-sm text-stone-500">{merchant.type} · {merchant.city}{merchant.district ? " — " + merchant.district : ""} · {merchant.verificationStatus === "verified" ? "Vérifiée par Catch" : "Vérification " + merchant.verificationStatus}</p>
         </div>
-        <Link href={"/store/" + merchant.slug} className="flex items-center gap-1.5 rounded-full bg-pine px-4 py-2.5 text-sm font-bold text-white"><ExternalLink size={15} aria-hidden /> Page publique</Link>
+        <Link href={storeHref(merchant)} className="flex items-center gap-1.5 rounded-full bg-pine px-4 py-2.5 text-sm font-bold text-white"><ExternalLink size={15} aria-hidden /> Page publique</Link>
       </div>
       {canEdit ? <StoreForm merchant={merchant} /> : (
         <>

@@ -20,3 +20,4 @@ backups/
 .p9state.json
 p9test.py
 .next-prod/
+.next-seed/

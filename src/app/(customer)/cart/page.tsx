@@ -5,6 +5,7 @@ import { Trash2, ShieldCheck } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { VerifiedBadge, Spinner } from "@/components/ui";
 import { madShort } from "@/lib/logic";
+import { storeHref } from "@/lib/storeUrl";
 
 export default function CartPage() {
   const { t, api, refreshCart } = useApp();
@@ -26,7 +27,7 @@ export default function CartPage() {
           {data.groups.map((g: any) => (
             <section key={g.merchant.id} className="rounded-3xl bg-white border border-line shadow-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><Link href={"/store/" + g.merchant.slug} className="font-extrabold hover:text-pine">{g.merchant.name}</Link> <VerifiedBadge merchant={g.merchant} /></div>
+                <div><Link href={storeHref(g.merchant)} className="font-extrabold hover:text-pine">{g.merchant.name}</Link> <VerifiedBadge merchant={g.merchant} /></div>
                 <span className="text-sm text-stone-500">{t.subtotal}: <b className="text-ink">{madShort(g.subtotalCents)}</b></span>
               </div>
               <div className="mt-3 divide-y divide-line">

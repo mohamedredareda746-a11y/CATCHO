@@ -164,7 +164,7 @@ function OrdersInner() {
                         {o.fulfilment === "pickup" && o.pickupCode && ["placed", "confirmed", "preparing", "ready_for_pickup"].includes(o.status) && (
                           <div className="mt-3 rounded-2xl bg-pine/10 border border-pine/40 p-3 flex flex-wrap items-center gap-3">
                             <StoreIcon className="text-pine" />
-                            <div><p className="text-xs font-bold text-pine">Code de retrait boutique</p><p className="font-mono text-2xl font-black tracking-[0.3em]" dir="ltr">{o.pickupCode}</p></div>
+                            <div><p className="text-xs font-bold text-pine">{t.pickupCode}</p><p className="font-mono text-2xl font-black tracking-[0.3em]" dir="ltr">{o.pickupCode}</p></div>
                             <p className="text-xs text-stone-600 flex-1">Présentez ce code à la boutique au moment du retrait — la boutique le saisit pour confirmer la remise (et l&rsquo;encaissement COD).</p>
                           </div>
                         )}
@@ -203,7 +203,7 @@ function OrdersInner() {
                                 <b className="font-mono" dir="ltr">{r.code}</b>
                                 <span>{r.items.map((i: any) => i.qty + "× " + i.name).join(", ")}</span>
                                 <span className={"rounded-full px-2 py-0.5 text-[11px] font-bold " + (r.status === "refunded" ? "bg-pine text-white" : r.status === "rejected" ? "bg-red-100 text-red-700" : "bg-gold/25 text-yellow-800")}>{RETURN_FR[r.status] || r.status}{r.status === "refunded" && r.refundCents ? " · " + madShort(r.refundCents) : ""}</span>
-                                {r.status === "requested" && user && <button disabled={busy === r.id} onClick={() => void cancelReturn(r)} className="text-xs font-bold text-red-600 underline disabled:opacity-40">Annuler la demande</button>}
+                                {r.status === "requested" && user && <button disabled={busy === r.id} onClick={() => void cancelReturn(r)} className="text-xs font-bold text-red-600 underline disabled:opacity-40">{t.cancelRequest}</button>}
                               </li>
                             ))}
                           </ul>
@@ -211,7 +211,7 @@ function OrdersInner() {
 
                         {o.status === "delivered" && user && (
                           <details className="mt-3 rounded-2xl border border-line bg-white p-3">
-                            <summary className="cursor-pointer text-sm font-bold flex items-center gap-1.5 min-h-[32px]"><RotateCcw size={15} className="text-pine" aria-hidden /> Retourner un article de cette boutique</summary>
+                            <summary className="cursor-pointer text-sm font-bold flex items-center gap-1.5 min-h-[32px]"><RotateCcw size={15} className="text-pine" aria-hidden /> {t.returnItem}</summary>
                             <div className="mt-3 space-y-2 text-sm">
                               {o.items.map((i: any) => {
                                 const rem = remaining(o, i); const key = retKeys(i);

@@ -1,7 +1,7 @@
 import React from "react";
 import { Banknote, ShoppingBag, TriangleAlert, Repeat2, Eye, QrCode, Scissors } from "lucide-react";
 import { merchantContext, MerchantShell, Denied } from "../_shared";
-import { madShort, summarizeMerchantSales } from "@/lib/logic";
+import { madShort, summarizeMerchantSales, applyRealSignals } from "@/lib/logic";
 
 export const metadata = { title: "Analytique des ventes — Catch Marchand" };
 
@@ -14,7 +14,8 @@ export default async function MerchantAnalytics() {
       </MerchantShell>
     );
   }
-  const products = db.products.filter((p) => p.merchantId === merchant.id);
+  // AUD-02: views/sales shown here are derived from real events and orders.
+  const products = applyRealSignals(db.products.filter((p) => p.merchantId === merchant.id), db);
   const summary = summarizeMerchantSales(db.orders, merchant.id, 30);
   const maxDay = Math.max(1, ...summary.byDay.map((d) => d.revenueCents));
   const views = products.reduce((s, p) => s + p.views, 0);

@@ -22,10 +22,22 @@ export default function StoreForm({ merchant }: { merchant: Merchant }) {
     phone: merchant.phone, city: merchant.city, district: merchant.district, address: merchant.address,
     openingHours: merchant.openingHours, returnPolicy: merchant.returnPolicy,
     logo: merchant.logo || "", cover: merchant.cover || "",
+    handle: merchant.handle || "",
   });
+  const [handleState, setHandleState] = useState<{ checking: boolean; available: boolean; reason: string }>({ checking: false, available: true, reason: "" });
   const [methods, setMethods] = useState<string[]>(merchant.deliveryMethods);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
+  const checkHandle = async (value: string) => {
+    const handle = value.toLowerCase().trim();
+    if (!handle || handle === (merchant.handle || "")) { setHandleState({ checking: false, available: true, reason: "" }); return; }
+    setHandleState((prev) => ({ ...prev, checking: true }));
+    try {
+      const d = await api("store:handleAvailable", { handle, merchantId: merchant.id }, "GET");
+      setHandleState({ checking: false, available: !!d.available, reason: d.reason || "" });
+    } catch { setHandleState({ checking: false, available: true, reason: "" }); }
+  };
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const upload = async (which: "logo" | "cover", file: File) => {
@@ -39,7 +51,9 @@ export default function StoreForm({ merchant }: { merchant: Merchant }) {
     } catch (e: any) { setMsg(e.message); }
   };
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setMsg("");
+    e.preventDefault();
+    if (!handleState.available) { setMsg("Choisissez un identifiant disponible avant d'enregistrer."); return; }
+    setBusy(true); setMsg("");
     try {
       await api("merchant:updateStore", { ...f, deliveryMethods: methods });
       setMsg("Profil boutique mis à jour."); router.refresh();
@@ -68,6 +82,19 @@ export default function StoreForm({ merchant }: { merchant: Merchant }) {
         <div><label className={label} htmlFor="sf-name">Nom de la boutique</label><input id="sf-name" value={f.name} onChange={set("name")} className={inputCls} /></div>
         <div><label className={label} htmlFor="sf-cat">Catégorie principale</label><input id="sf-cat" value={f.category} onChange={set("category")} className={inputCls} /></div>
         <div className="sm:col-span-2"><label className={label} htmlFor="sf-desc">Description publique</label><textarea id="sf-desc" rows={3} value={f.description} onChange={set("description")} className={inputCls} /></div>
+        <div className="sm:col-span-2">
+          <label className={label} htmlFor="sf-handle">Identifiant public (@)</label>
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold text-stone-400" dir="ltr">catch.ma/</span>
+            <input id="sf-handle" value={f.handle} dir="ltr" onChange={(e) => { setF({ ...f, handle: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") }); void checkHandle(e.target.value); }}
+              onBlur={(e) => void checkHandle(e.target.value)} className={inputCls + " flex-1"} placeholder="ma-boutique" aria-describedby="sf-handle-help" />
+          </div>
+          <p id="sf-handle-help" className={"mt-1 text-[11.5px] font-semibold " + (handleState.checking ? "text-stone-500" : handleState.available ? "text-pine" : "text-red-600")}>
+            {handleState.checking ? "Vérification…"
+              : !handleState.available ? (handleState.reason === "reserved" ? "Mot réservé par Catch." : handleState.reason === "format" ? "3 à 30 caractères : minuscules, chiffres et tirets." : "Déjà pris.")
+              : <>Adresse publique : <span dir="ltr" className="font-black">{f.city ? f.city.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-") : "tanger"}/shops/{f.handle || "…"}</span></>}
+          </p>
+        </div>
         <div><label className={label} htmlFor="sf-phone">Téléphone boutique</label><input id="sf-phone" dir="ltr" value={f.phone} onChange={set("phone")} className={inputCls} /></div>
         <div><label className={label} htmlFor="sf-hours">Horaires d&rsquo;ouverture</label><input id="sf-hours" value={f.openingHours} onChange={set("openingHours")} className={inputCls} /></div>
         <div><label className={label} htmlFor="sf-city">Ville</label><input id="sf-city" value={f.city} onChange={set("city")} className={inputCls} placeholder="Tanger, Tétouan…" /></div>
