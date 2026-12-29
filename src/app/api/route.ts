@@ -47,6 +47,8 @@ async function dispatch(req: NextRequest) {
     const camp = campCode ? (db.qrCampaigns || []).find((c) => c.code === campCode && c.active) : undefined;
     const r = await handle(action, body, { user, guest: guestId(), qrMerchantId, campaign: camp ? { campaignId: camp.id, merchantId: camp.merchantId, code: camp.code } : undefined });
     const res = NextResponse.json(r.json, { status: r.status });
+    // Cart/account data is per-session: never let a proxy or the browser reuse it.
+    res.headers.set("Cache-Control", "no-store, max-age=0");
     // Campaign link landing: persist attribution for the checkout (30 days, httpOnly).
     if (action === "growth:visit" && (r.json as any)?.campaignCode) {
       res.cookies.set(CAMPAIGN_COOKIE, String((r.json as any).campaignCode), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30, secure: cookieSecure() });

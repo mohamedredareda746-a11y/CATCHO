@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { stripDemoTag } from "@/lib/displayText";
 import { ShoppingBag, Zap, Flag, MessageCircleQuestion, ChevronLeft, ChevronRight, Banknote, Check, Maximize2, X, MapPin as Pin } from "lucide-react";
 import { useApp } from "./AppProvider";
@@ -42,6 +43,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [added, setAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => { rememberProduct(product); api("product:view", { productId: product.id }).catch(() => {}); }, []); // eslint-disable-line
@@ -76,14 +78,17 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
     setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
   };
   const add = async (buyNow: boolean) => {
+    if (adding) return;
+    setAdding(true);
     try {
       await api("cart:add", { productId: product.id, variantId: variant?.id, qty });
       await refreshCart();
       if (buyNow) { router.push("/checkout"); return; }
-      setAdded(true); setTimeout(() => setAdded(false), 1800);
-      toast("✓ " + product.name + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : "") + " — " + t.addToCart, "ok");
+      setAdded(true); setTimeout(() => setAdded(false), 8000);
+      toast("✓ " + t.addedToCart + " · " + stripDemoTag(product.name) + (variant && variantLabel(variant) !== product.name ? " · " + variantLabel(variant) : ""), "ok");
       openCart();
-    } catch (e: any) { toast(e.message, "err"); }
+    } catch (e: any) { toast(e?.message || t.addFailed, "err"); }
+    finally { setAdding(false); }
   };
   const price = variantPrice(product, variant?.id);
   const compare = product.compareAtCents ? product.compareAtCents + (variant?.priceDeltaCents || 0) : undefined;
@@ -220,10 +225,19 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
           {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} MAD</span>}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button disabled={!purchasable} onClick={() => void add(false)} className="btn-sun px-6 py-3 text-base font-black">
-            {added ? <><Check size={18} className="animate-check-pop" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
+          <button type="button" disabled={!purchasable || adding} onClick={() => void add(false)} className="btn-sun px-6 py-3 text-base font-black disabled:opacity-60 disabled:cursor-not-allowed">
+            {!purchasable ? <>{t.outOfStock}</> : added ? <><Check size={18} className="animate-check-pop" /> {t.addedToCart}</> : adding ? <><ShoppingBag size={18} className="animate-pulse" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
           </button>
-          <button disabled={!purchasable} onClick={() => void add(true)} className="btn-dark px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>
+          <button type="button" disabled={!purchasable || adding} onClick={() => void add(true)} className="btn-dark px-6 py-3 text-base disabled:opacity-60"><Zap size={18} />{t.buyNow}</button>
+        </div>
+        {/* inline confirmation — the buyer always sees the result, even if the drawer is closed */}
+        <div aria-live="polite" className="min-h-0">
+          {added && (
+            <div role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-pine/30 bg-pine/10 px-3 py-2 text-[12.5px] font-bold text-pine animate-fade-in">
+              <Check size={15} /> {t.addedToCart}
+              <Link href="/cart" className="ms-auto inline-flex items-center gap-1 rounded-full bg-pine px-3 py-1.5 text-[12px] font-bold text-white">{t.viewCart}</Link>
+            </div>
+          )}
         </div>
 
         {/* delivery window + who ships / who sells / returns / payment (Amazon order) */}

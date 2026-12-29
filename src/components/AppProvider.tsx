@@ -25,8 +25,8 @@ export function AppProvider({ children, initialLang }: { children: React.ReactNo
 
   const api = useCallback(async (action: string, body: any = {}, method = "POST") => {
     const res = method === "GET"
-      ? await fetch("/api?action=" + encodeURIComponent(action) + "&" + new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v ?? "")])).toString())
-      : await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+      ? await fetch("/api?action=" + encodeURIComponent(action) + "&" + new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v ?? "")])).toString(), { cache: "no-store" })
+      : await fetch("/api", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Erreur réseau");
     return data;
