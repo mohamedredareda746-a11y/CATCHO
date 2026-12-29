@@ -38,7 +38,7 @@ export function ProductTabs() {
 
   return (
     <nav
-      aria-label={t.tabDetails}
+      aria-label={t.tabsNav}
       className="sticky top-[92px] z-30 -mx-3 sm:mx-0 px-3 sm:px-0 bg-white/95 backdrop-blur border-b border-line"
     >
       <ul className="flex items-stretch gap-1 overflow-x-auto no-scrollbar">

@@ -40,7 +40,7 @@ describe("product page — add to cart", () => {
   it("adds the selected variant and confirms it visibly", async () => {
     const fetchMock = stubApi();
     render(<AppProvider initialLang="fr"><ProductSection product={product}>{null}</ProductSection></AppProvider>);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(t.addToCart, "i") }));
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(t.addToCart, "i") })[0]);
 
     // the API is actually called with the selected variant and quantity
     await waitFor(() => {
@@ -54,10 +54,17 @@ describe("product page — add to cart", () => {
     await waitFor(() => expect(screen.getAllByText(new RegExp(t.addedToCart, "i")).length).toBeGreaterThan(0));
   });
 
+  it("exposes the same action in the mobile sticky bar", async () => {
+    stubApi();
+    render(<AppProvider initialLang="fr"><ProductSection product={product}>{null}</ProductSection></AppProvider>);
+    // two entry points: the buy box CTA and the sticky bar (thumb reach on phones)
+    expect(screen.getAllByRole("button", { name: new RegExp(t.addToCart, "i") })).toHaveLength(2);
+  });
+
   it("opens the cart drawer request (openCart) through the provider", async () => {
     stubApi();
     render(<AppProvider initialLang="fr"><ProductSection product={product}>{null}</ProductSection></AppProvider>);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(t.addToCart, "i") }));
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(t.addToCart, "i") })[0]);
     await waitFor(() => expect(screen.getByRole("link", { name: new RegExp(t.viewCart, "i") })).toBeInTheDocument());
   });
 });

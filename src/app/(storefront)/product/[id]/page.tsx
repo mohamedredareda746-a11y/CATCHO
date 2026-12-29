@@ -14,6 +14,7 @@ import { ChevronDown, Heart, Share2, Info } from "lucide-react";
 import { loadDB } from "@/lib/db";
 import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { BundleAddButton } from "@/components/BundleAddButton";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
 
@@ -100,8 +101,12 @@ export default function ProductPage({ params }: { params: { id: string } }) {
   const summary = summarizeReviews(reviews as any[], lang2);
   const bundle = related.slice(0, 3);
   const bundleTotal = [p, ...bundle].reduce((sum, x) => sum + x.priceCents, 0);
-  const alsoBought = related.slice(0, 6);
-  const similar = related.slice(0, 8);
+  // three different shelves, never the same cards twice on one page
+  const bundleIds = new Set(bundle.map((x) => x.id));
+  const alsoBought = related.filter((x) => !bundleIds.has(x.id)).slice(0, 6);
+  const shownIds = new Set([...bundleIds, ...alsoBought.map((x) => x.id)]);
+  const similarRest = related.filter((x) => !shownIds.has(x.id));
+  const similar = (similarRest.length >= 4 ? similarRest : related.filter((x) => !bundleIds.has(x.id))).slice(0, 8);
 
   const specs: [string, string][] = [
     ...(p.brand ? [[lang === "ar" ? "العلامة" : lang === "en" ? "Brand" : "Marque", p.brand] as [string, string]] : []),
@@ -110,7 +115,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
     ...Object.entries(p.attributes || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => [attributeLabel(k, lang), stripDemoTag(String(v))] as [string, string]).filter(([, v]) => v),
   ];
   return (
-    <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6">
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-6 pb-28 lg:pb-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <ProductTabs />
       <nav aria-label="Breadcrumb" className="mt-3 text-xs text-stone-500 flex gap-1 flex-wrap items-center">
@@ -123,7 +128,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       <section id="top" className="scroll-mt-32">
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}
         deliveryFrom={deliveryFrom} deliveryTo={deliveryTo} deliverTo={deliverToCity}
-        shipper={cleanBrandName(m?.name)} sellerName={cleanBrandName(m?.name)}>
+>
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
           <span className="chip bg-sand font-bold">{p.brand}</span>
           {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
@@ -244,8 +249,11 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                 {[p, ...bundle].map((x, i) => (
                   <div key={x.id} className="flex items-center gap-2 shrink-0">
                     {i > 0 && <span className="text-stone-400 font-black text-lg" aria-hidden>+</span>}
-                    <Link href={canonicalOf(x)} className="relative block w-24 h-24 rounded-xl overflow-hidden border border-line bg-sand">
-                      {x.images[0] && <SmartImage src={x.images[0]} alt={stripDemoTag(x.name)} fill sizes="96px" className="object-cover" />}
+                    <Link href={canonicalOf(x)} className="block w-24 shrink-0">
+                      <span className="relative block w-24 h-24 rounded-xl overflow-hidden border border-line bg-sand">
+                        {x.images[0] && <SmartImage src={x.images[0]} alt={stripDemoTag(x.name)} fill sizes="96px" className="object-cover" />}
+                      </span>
+                      <span className="mt-1 block text-[10.5px] font-semibold text-stone-600 line-clamp-2 leading-tight">{stripDemoTag(x.name)}</span>
                     </Link>
                   </div>
                 ))}
@@ -254,9 +262,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                 <span className="text-[13px] font-bold">
                   {t.buyAllThree}: <b className="text-ink text-base">{madShort(bundleTotal)}</b>
                 </span>
-                <Link href={canonicalOf(bundle[0])} className="rounded-full bg-sun text-ink border border-[#E8C40C] px-4 py-2 text-[13px] font-black min-h-[38px] inline-flex items-center">
-                  {t.buyTogether}
-                </Link>
+                <BundleAddButton items={[p, ...bundle].map((x) => ({ productId: x.id, variantId: (x.variants || []).find((v: any) => v.stock > 0)?.id || x.variants?.[0]?.id }))} />
               </div>
             </div>
           </>

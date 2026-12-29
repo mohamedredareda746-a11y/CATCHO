@@ -16,7 +16,7 @@ import { rememberProduct } from "./RecentlyViewed";
  * color/size variant selection, per-variant stock and price, quantity, COD note.
  * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
  */
-export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, shipper, sellerName }: {
+export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo }: {
   product: Product;
   children: React.ReactNode;
   galleryFoot?: React.ReactNode;
@@ -25,13 +25,16 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
   deliveryFrom?: string;
   deliveryTo?: string;
   deliverTo?: string;
-  shipper?: string;
-  sellerName?: string;
 }) {
   const { t, api, refreshCart, toast, openCart, lang } = useApp();
   const router = useRouter();
   const groups = useMemo(() => groupVariants(product), [product]);
-  const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => (product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: product.name }))), [product]);
+  const gallery: { url: string; alt?: string; colorName?: string }[] = useMemo(() => {
+    const raw: { url: string; alt?: string; colorName?: string }[] = product.gallery?.length ? product.gallery : product.images.map((url) => ({ url, alt: product.name }));
+    // the same file can be listed twice ("other angle") — never show a fake gallery counter
+    const seen = new Set<string>();
+    return raw.filter((g) => (g?.url && !seen.has(g.url) ? (seen.add(g.url), true) : false));
+  }, [product]);
   const [colorName, setColorName] = useState<string | undefined>(() => groups.colors.find((c) => c.variants.some((v) => v.active !== false && v.stock > 0))?.name || groups.colors[0]?.name);
   const [size, setSize] = useState<string | undefined>(undefined);
   const [variantId, setVariantId] = useState<string>(() => {
@@ -95,6 +98,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
   const off = compare && compare > price ? Math.round((1 - price / compare) * 100) : 0;
 
   return (
+    <>
     <div className="mt-5 grid lg:grid-cols-2 gap-8 items-start">
       <div>
         <div className="flex gap-3 items-start">
@@ -130,7 +134,8 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
                 <button aria-label={lang === "ar" ? "التالي" : lang === "en" ? "Next image" : "Image suivante"} onClick={(e) => { e.stopPropagation(); setImgIdx((imgIdx + 1) % gallery.length); }} className="absolute top-1/2 -translate-y-1/2 end-2 icon-btn bg-white/90 shadow-card lg:opacity-0 lg:group-hover:opacity-100 transition z-10"><ChevronRight size={18} className="rtl:rotate-180" /></button>
               </>}
             </div>
-            <p className="hidden [@media(pointer:fine)]:block mt-2 text-center text-[11px] text-stone-400">{t.zoomHint}</p>
+            <p className="mt-2 text-center text-[11px] text-stone-400 hidden [@media(pointer:fine)]:block">{t.zoomHint}</p>
+            <p className="mt-2 text-center text-[11px] text-stone-400 [@media(pointer:fine)]:hidden">{t.tapZoom}</p>
             {/* horizontal thumbnail strip (mobile) */}
             {gallery.length > 1 && (
               <div className="md:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Galerie">
@@ -209,10 +214,10 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
           <span className={"chip " + (variant?.active === false ? "bg-red-100 text-red-700" : stock === 0 ? "bg-red-100 text-red-700" : stock <= threshold ? "bg-clay/15 text-clay" : "bg-pine/10 text-pine")}>
             {variant?.active === false ? (lang === "ar" ? "غير متاح" : lang === "en" ? "Unavailable" : "Indisponible") : stock === 0 ? t.outOfStock : stock <= threshold ? `${lang === "ar" ? "بقي" : lang === "en" ? "Only" : "Plus que"} ${stock} — ${t.lowStock}` : t.inStock}
           </span>
-          <div className="inline-flex items-center rounded-full border border-line bg-white" aria-label={t.quantity}>
-            <button aria-label="-" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-            <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
-            <button aria-label="+" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
+          <div className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-1" role="group" aria-label={t.quantity}>
+            <button type="button" aria-label="-" disabled={qty <= 1} className="h-8 w-8 grid place-items-center font-black hover:text-pine disabled:opacity-30" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+            <span className="w-7 text-center font-bold tabular-nums" aria-live="polite">{qty}</span>
+            <button type="button" aria-label="+" disabled={qty >= Math.max(1, stock)} className="h-8 w-8 grid place-items-center font-black hover:text-pine disabled:opacity-30" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
           </div>
           <span className="text-[11px] text-stone-400">{t.skuLabel} <span dir="ltr">{variant?.sku || product.sku}</span></span>
         </div>
@@ -222,7 +227,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
           <span className="chip bg-gold/20 text-yellow-900 border border-gold/50"><Banknote size={13} /> {t.cod}</span>
-          {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} MAD</span>}
+          {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} DH</span>}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" disabled={!purchasable || adding} onClick={() => void add(false)} className="btn-sun px-6 py-3 text-base font-black disabled:opacity-60 disabled:cursor-not-allowed">
@@ -251,14 +256,22 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
               </dd>
             </div>
           )}
-          <div className="flex gap-3">
-            <dt className="w-32 shrink-0 font-bold text-stone-500">{t.shipperSeller}</dt>
-            <dd className="min-w-0 text-ink font-semibold truncate">{shipper || sellerName || "Catch"}</dd>
-          </div>
         </dl>
       </div>
       {lightbox && <GalleryLightbox images={gallery} index={imgIdx} onIndex={setImgIdx} onClose={() => setLightbox(false)} productName={product.name} lang={lang} />}
     </div>
+
+    {/* mobile sticky buy bar — the CTA is always one thumb away (Amazon parity) */}
+    <div className="lg:hidden fixed bottom-0 inset-x-0 z-[60] border-t border-line bg-white/95 backdrop-blur px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
+      <div className="min-w-0">
+        <p className="text-base font-black text-ink leading-none">{madShort(price * qty)}</p>
+        {compare && compare > price && <p className="text-[10.5px] text-stone-400 line-through font-semibold leading-tight">{madShort(compare)}</p>}
+      </div>
+      <button type="button" disabled={!purchasable || adding} onClick={() => void add(false)} className="btn-sun ms-auto px-4 py-2.5 text-[13.5px] font-black disabled:opacity-60 disabled:cursor-not-allowed flex-1 max-w-[62%] justify-center">
+        {!purchasable ? t.outOfStock : added ? <><Check size={16} /> {t.addedToCart}</> : <><ShoppingBag size={16} />{t.addToCart}</>}
+      </button>
+    </div>
+    </>
   );
 }
 
@@ -347,7 +360,7 @@ export function ProductReviews({ product, reviews }: { product: Product; reviews
         {reviews.map((r) => (
           <article key={r.id} className="rounded-2xl bg-white border border-line p-4 card-hover">
             <div className="flex items-center gap-2 flex-wrap">
-              <Stars avg={r.rating} count={1} />
+              <Stars avg={r.rating} count={0} />
               {r.verifiedPurchase && <span className="chip bg-pine/10 text-pine border border-pine/20">✓ {t.verifiedPurchase}</span>}
               {r.variantName && <span className="chip bg-sand text-stone-600">{r.variantName}</span>}
             </div>
