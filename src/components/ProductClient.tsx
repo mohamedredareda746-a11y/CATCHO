@@ -103,7 +103,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
               role={gallery.length ? "button" : undefined} aria-label={lang === "ar" ? "تكبير الصورة" : lang === "en" ? "Zoom image" : "Zoomer l'image"}>
               {currentImg ? (
                 <div className="h-full w-full transition-transform duration-200 ease-out" style={{ transform: zoom ? "scale(2.1)" : "scale(1)", transformOrigin: origin }}>
-                  <SmartImage src={currentImg.url} alt={currentImg.alt || product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+                  <SmartImage src={currentImg.url} alt={stripDemoTag(currentImg.alt) || stripDemoTag(product.name)} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
                 </div>
               ) : <div className="h-full grid place-items-center text-7xl bg-sand">🛍️</div>}
               {off > 0 && <span className="absolute top-3 start-3 chip bg-clay text-white shadow-card z-10">-{off}%</span>}

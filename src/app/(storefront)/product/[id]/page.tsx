@@ -101,7 +101,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         galleryFoot={(
           <div className="mt-4 grid sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><Truck className="text-pine shrink-0" size={18} /><span>{t.delivery} · {deliveryMethodLabels(m?.deliveryMethods || [], lang)}</span></div>
-            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><RotateCcw className="text-pine shrink-0" size={18} /><span>{m?.returnPolicy}</span></div>
+            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><RotateCcw className="text-pine shrink-0" size={18} /><span>{stripDemoTag(m?.returnPolicy)}</span></div>
           </div>
         )}>
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
@@ -137,7 +137,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="rounded-3xl bg-white border border-line p-4 text-xs space-y-2">
           <p className="flex gap-2"><Truck size={16} className="text-pine shrink-0" /><span><b>{t.delivery}</b> — {m?.deliveryMethods.join(" · ")}</span></p>
           <p className="flex gap-2"><Banknote size={16} className="text-pine shrink-0" /><span><b>{t.cod}</b> — {lang === "ar" ? "الدفع نقداً عند الاستلام" : lang === "en" ? "Cash on delivery" : "Paiement en espèces à la livraison"}</span></p>
-          <p className="flex gap-2"><RotateCcw size={16} className="text-pine shrink-0" /><span><b>{t.returns}</b> — {m?.returnPolicy} · <Link href="/legal/retours-remboursements" className="text-pine font-bold hover:underline">{lang === "ar" ? "سياسة الإرجاع" : lang === "en" ? "Returns policy" : "Politique de retour"}</Link></span></p>
+          <p className="flex gap-2"><RotateCcw size={16} className="text-pine shrink-0" /><span><b>{t.returns}</b> — {stripDemoTag(m?.returnPolicy)} · <Link href="/legal/retours-remboursements" className="text-pine font-bold hover:underline">{lang === "ar" ? "سياسة الإرجاع" : lang === "en" ? "Returns policy" : "Politique de retour"}</Link></span></p>
         </div>
       </div>
 
@@ -145,7 +145,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       <section className="mt-10 grid lg:grid-cols-2 gap-6 items-start">
         <div className="rounded-3xl bg-white border border-line p-5">
           <h2 className="font-display text-xl font-black">{t.productDesc}</h2>
-          {p.shortDescription && <p className="mt-2 text-sm font-semibold text-stone-800">{p.shortDescription}</p>}
+          {usableDescription(p.shortDescription) && <p className="mt-2 text-sm font-semibold text-stone-800">{usableDescription(p.shortDescription)}</p>}
           {usableDescription(p.description) && <p className="mt-2 text-sm leading-relaxed text-stone-700 whitespace-pre-wrap">{usableDescription(p.description)}</p>}
           {specs.length > 0 && (
             <>

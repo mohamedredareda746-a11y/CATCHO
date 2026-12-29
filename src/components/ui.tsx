@@ -53,7 +53,7 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
   return (
     <Link href={"/product/" + (product.slug || product.id)} className="group block rounded-2xl bg-white shadow-card overflow-hidden border border-line hover:ring-2 hover:ring-pine/30 focus-visible:ring-2 focus-visible:ring-pine">
       <div className="relative aspect-[4/3] bg-sand overflow-hidden">
-        {product.images[0] ? <SmartImage src={product.images[0]} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" /> : <div className="h-full w-full grid place-items-center text-5xl">🛍️</div>}
+        {product.images[0] ? <SmartImage src={product.images[0]} alt={stripDemoTag(product.name)} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" /> : <div className="h-full w-full grid place-items-center text-5xl">🛍️</div>}
         {product.compareAtCents && product.compareAtCents > product.priceCents && <span className="absolute top-2 start-2 rounded-full bg-clay text-white text-[11px] font-bold px-2 py-1">-{Math.round((1 - product.priceCents / product.compareAtCents) * 100)}%</span>}
         {sponsored && <span className="absolute top-2 end-2 rounded-full bg-gold text-ink text-[11px] font-black px-2 py-1 border border-yellow-600/40" title={t.sponsored}>{t.sponsored}</span>}
         {stock === 0 && <span className="absolute inset-0 bg-white/70 grid place-items-center font-bold text-stone-600">{t.outOfStock}</span>}
