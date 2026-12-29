@@ -63,9 +63,9 @@ export function ProductRow({
 
   return (
     <article className="rounded-2xl bg-white border border-line shadow-card overflow-hidden p-3 sm:p-4 flex gap-3 sm:gap-4">
-      <Link href={href} className="relative shrink-0 w-[38%] max-w-[160px] sm:w-40 self-start aspect-square rounded-xl overflow-hidden bg-sand">
+      <Link href={href} className="relative shrink-0 w-[46%] max-w-[200px] sm:w-48 self-start aspect-[3/4] rounded-xl overflow-hidden bg-sand">
         {product.images[0]
-          ? <SmartImage src={product.images[0]} alt={name} fill sizes="160px" className="object-cover" />
+          ? <SmartImage src={product.images[0]} alt={name} fill sizes="200px" className="object-cover" />
           : <span className="h-full w-full grid place-items-center text-3xl" aria-hidden>🛍️</span>}
         {off > 0 && (
           <span className="absolute top-1.5 start-1.5 rounded-md bg-clay text-white text-[11px] font-black px-1.5 py-0.5">
@@ -77,18 +77,18 @@ export function ProductRow({
 
       <div className="min-w-0 flex-1 flex flex-col">
         {merchant && (
-          <Link href={"/store/" + merchant.slug} className="text-[11px] font-semibold text-ink hover:underline truncate">
+          <Link href={"/store/" + merchant.slug} className="text-[10.5px] font-semibold text-ink hover:underline truncate">
             {t.soldBy} {merchant.name}
             {merchant.verificationStatus === "verified" && <BadgeCheck size={12} className="inline-block ms-1 -mt-0.5" aria-label={t.verifiedSeller} />}
           </Link>
         )}
 
         <Link href={href} className="focus-visible:ring-2 focus-visible:ring-pine rounded">
-          <h3 className="mt-0.5 font-bold leading-snug text-[15px] sm:text-lg text-ink line-clamp-2">{name}</h3>
+          <h3 className="mt-0.5 font-bold leading-snug text-[13.5px] sm:text-[15px] text-ink line-clamp-2">{name}</h3>
         </Link>
 
         {/* rating + how many sold */}
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
           {product.ratingCount > 0 ? (
             <>
               <span className="inline-flex items-center gap-0.5 text-gold font-bold"><Star size={13} fill="currentColor" />{avg.toFixed(1)}</span>
@@ -102,11 +102,11 @@ export function ProductRow({
           {product.salesCount > 0 && <span className="text-stone-500">· {product.salesCount}+ {t.boughtRecently}</span>}
         </div>
 
-        {description && <p className="mt-1.5 text-[12.5px] sm:text-sm text-stone-500 leading-snug line-clamp-2">{description}</p>}
+        {description && <p className="mt-1 text-[11.5px] text-stone-500 leading-snug line-clamp-2">{description}</p>}
 
         {/* colours + sizes, only when the product really has them */}
         {(colorDots.length > 0 || sizes.length > 0) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] text-stone-600">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10.5px] text-stone-600">
             {colorDots.length > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <span className="font-semibold">{t.colorsLabel}:</span>
@@ -128,29 +128,29 @@ export function ProductRow({
         {/* price + discount */}
         <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {off > 0 && <span className="rounded-md bg-clay/10 text-clay text-[12px] font-black px-1.5 py-0.5">-{off}%</span>}
-          <span className="text-xl font-black text-ink">{madShort(product.priceCents)}</span>
+          <span className="text-2xl sm:text-[26px] font-black text-ink leading-none">{madShort(product.priceCents)}</span>
           {product.compareAtCents && product.compareAtCents > product.priceCents && (
-            <span className="text-[12.5px] text-stone-400 line-through">{madShort(product.compareAtCents)}</span>
+            <span className="text-[11.5px] text-stone-400 line-through">{madShort(product.compareAtCents)}</span>
           )}
           {off > 0 && <span className="text-[12px] font-bold text-clay">{t.discountLabel}</span>}
         </div>
 
         {/* stock status */}
-        <p className={"mt-1 text-[12.5px] font-bold " + (stock === 0 ? "text-red-600" : stock <= lowThreshold ? "text-clay" : "text-pine")}>
+        <p className={"mt-1 text-[11.5px] font-bold " + (stock === 0 ? "text-red-600" : stock <= lowThreshold ? "text-clay" : "text-pine")}>
           {stock === 0 ? t.outOfStock : stock <= lowThreshold ? `${t.lowStock} · ${stock}` : t.inStock}
         </p>
 
         {/* delivery time */}
-        <p className="mt-0.5 flex items-center gap-1 text-[12px] text-stone-600">
+        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-stone-600">
           <Truck size={13} className="shrink-0 text-pine" aria-hidden />
           <span>{t.deliveryBy} <b className="text-ink">{eta}</b>{freeDelivery ? " · " + t.freeDeliveryYes : ""}</span>
         </p>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             onClick={add}
             disabled={stock === 0}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sun text-ink border border-[#E8C40C] px-4 py-2 text-sm font-black hover:brightness-95 disabled:opacity-40 active:scale-[0.98] transition min-h-[40px] shadow-soft"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sun text-ink border border-[#E8C40C] px-5 py-3 text-[15px] font-black hover:brightness-95 disabled:opacity-40 active:scale-[0.98] transition min-h-[46px] shadow-soft w-full sm:w-auto"
           >
             <ShoppingBag size={15} /> {msg || t.addToCart}
           </button>
