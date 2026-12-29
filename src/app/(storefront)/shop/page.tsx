@@ -178,12 +178,21 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6">
       <CityCookie city={searchParams.city} />
-      {/* the shop title/result line/sort bar was removed on request; the heading stays for screen readers */}
+      {/* the shop title/result line/sort bar was removed on request; a thin sticky bar keeps orientation */}
       <h1 className="sr-only">{t.shop}</h1>
+      <div className="sticky top-[92px] z-30 -mx-3 sm:mx-0 px-3 sm:px-0 py-2 bg-white/95 backdrop-blur border-b border-line/80 flex items-center gap-2">
+        <span className="font-display font-black text-[13.5px] sm:text-sm truncate">
+          {shopDb.categories.find((c) => c.id === currentCat) ? catName(shopDb.categories.find((c) => c.id === currentCat)!.name, lang) : t.allCategories}
+        </span>
+        <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[11px] font-bold text-stone-600">{r.total} {t.results}</span>
+        <a href="#filters" className="ms-auto lg:hidden shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-[11.5px] font-bold inline-flex items-center gap-1 hover:bg-sand min-h-[34px]">
+          <SlidersHorizontal size={13} className="text-pine" /> {t.filters}
+        </a>
+      </div>
 
       <div className="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
         {/* Filters: collapsible drawer on mobile, sticky sidebar on desktop */}
-        <details className="group rounded-3xl bg-white border border-line shadow-card lg:sticky lg:top-32">
+        <details id="filters" className="group rounded-3xl bg-white border border-line shadow-card lg:sticky lg:top-32 scroll-mt-32">
           <summary className="lg:hidden flex items-center gap-2 font-bold px-4 py-3 cursor-pointer list-none min-h-[44px]">
             <SlidersHorizontal size={17} className="text-pine" /> {t.filters} <span className="ms-auto text-xs text-stone-400">{r.total} {t.results}</span>
           </summary>

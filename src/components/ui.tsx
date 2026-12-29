@@ -11,7 +11,7 @@ export { inputCls } from "@/lib/logic";
 import type { Product, Merchant } from "@/lib/types";
 import { cleanBrandName, stripDemoTag } from "@/lib/displayText";
 
-export function VerifiedBadge({ merchant, small }: { merchant?: Merchant | null; small?: boolean }) {
+export function VerifiedBadge({ merchant, small, showDemo }: { merchant?: Merchant | null; small?: boolean; showDemo?: boolean }) {
   const { t } = useApp();
   if (!merchant) return null;
   const labels: Record<string, string> = { store_verified: t.verifyStore, brand_verified: t.verifyBrand, authorized_distributor: t.verifyDistributor, top_seller: t.verifyTop };
@@ -19,7 +19,7 @@ export function VerifiedBadge({ merchant, small }: { merchant?: Merchant | null;
     <span className="inline-flex flex-wrap gap-1">
       {merchant.verificationStatus === "verified" && <span className="inline-flex items-center gap-1 rounded-full bg-pine/10 text-pine px-2 py-0.5 text-[11px] font-bold"><ShieldCheck size={12} /> {t.storeVerifiedBadge}</span>}
       {merchant.labels.map((l) => <span key={l} className="inline-flex items-center gap-1 rounded-full bg-gold/20 text-yellow-800 px-2 py-0.5 text-[11px] font-bold">★ {labels[l] || l}</span>)}
-      {merchant.isDemo && <span className="inline-flex rounded-full bg-clay/15 text-clay px-2 py-0.5 text-[11px] font-bold">{t.demoData}</span>}
+      {showDemo && merchant.isDemo && <span className="inline-flex rounded-full bg-clay/15 text-clay px-2 py-0.5 text-[11px] font-bold">{t.demoData}</span>}
       {small && merchant.city && <span className="inline-flex items-center gap-0.5 text-[11px] text-stone-500"><MapPin size={11} />{merchant.city}</span>}
     </span>
   );
