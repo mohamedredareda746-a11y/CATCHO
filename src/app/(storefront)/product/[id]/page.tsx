@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShieldCheck, Truck, RotateCcw, Store as StoreIcon, Banknote, MapPin } from "lucide-react";
+import { ShieldCheck, Store as StoreIcon, Banknote, MapPin } from "lucide-react";
 import { catalog, catName, reviewsFor, ratingOf } from "@/lib/server";
 import { DICTS, isLang } from "@/lib/i18n";
 import { cookies } from "next/headers";
@@ -9,7 +9,7 @@ import { ProductTabs } from "@/components/ProductTabs";
 import { summarizeReviews, joinAspects } from "@/lib/reviewSummary";
 import { ProductCard, Stars } from "@/components/ui";
 import { Reveal } from "@/components/ui/anim";
-import { madShort, productStock, deliveryMethodLabels, attributeLabel } from "@/lib/logic";
+import { madShort, productStock, attributeLabel } from "@/lib/logic";
 import { ChevronDown, Heart, Share2, Info } from "lucide-react";
 import { loadDB } from "@/lib/db";
 import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
@@ -123,13 +123,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       <section id="top" className="scroll-mt-32">
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}
         deliveryFrom={deliveryFrom} deliveryTo={deliveryTo} deliverTo={deliverToCity}
-        shipper={cleanBrandName(m?.name)} sellerName={cleanBrandName(m?.name)} returnsText={stripDemoTag(m?.returnPolicy)}
-        galleryFoot={(
-          <div className="mt-4 grid sm:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><Truck className="text-pine shrink-0" size={18} /><span>{t.delivery} · {deliveryMethodLabels(m?.deliveryMethods || [], lang)}</span></div>
-            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><RotateCcw className="text-pine shrink-0" size={18} /><span>{stripDemoTag(m?.returnPolicy)}</span></div>
-          </div>
-        )}>
+        shipper={cleanBrandName(m?.name)} sellerName={cleanBrandName(m?.name)}>
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
           <span className="chip bg-sand font-bold">{p.brand}</span>
           {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
@@ -144,9 +138,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       </ProductSection>
       </section>
 
-      <div className="grid lg:grid-cols-2 gap-8 mt-8 items-start">
-        {m && (
-          <div className="rounded-2xl bg-sun border border-[#E8C40C] shadow-soft p-3 sm:p-3.5 text-ink">
+      {m && (
+        <div className="mt-6 max-w-sm rounded-2xl bg-sun border border-[#E8C40C] shadow-soft p-3 sm:p-3.5 text-ink">
             <p className="text-[10px] font-black uppercase tracking-wide text-ink/70 flex items-center gap-1"><StoreIcon size={12} /> {t.soldBy}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -159,14 +152,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
               <ReportButton targetType="merchant" targetId={m.id} label={t.report + " " + t.store} />
               <span className="font-semibold inline-flex items-center gap-1"><Banknote size={11} /> {t.cod}</span>
             </div>
-          </div>
-        )}
-        <div className="rounded-3xl bg-white border border-line p-4 text-xs space-y-2">
-          <p className="flex gap-2"><Truck size={16} className="text-pine shrink-0" /><span><b>{t.delivery}</b> — {m?.deliveryMethods.join(" · ")}</span></p>
-          <p className="flex gap-2"><Banknote size={16} className="text-pine shrink-0" /><span><b>{t.cod}</b> — {lang === "ar" ? "الدفع نقداً عند الاستلام" : lang === "en" ? "Cash on delivery" : "Paiement en espèces à la livraison"}</span></p>
-          <p className="flex gap-2"><RotateCcw size={16} className="text-pine shrink-0" /><span><b>{t.returns}</b> — {stripDemoTag(m?.returnPolicy)} · <Link href="/legal/retours-remboursements" className="text-pine font-bold hover:underline">{lang === "ar" ? "سياسة الإرجاع" : lang === "en" ? "Returns policy" : "Politique de retour"}</Link></span></p>
         </div>
-      </div>
+      )}
 
       {/* ---------------------------------------------------------------- DETAILS */}
       <section id="details" className="mt-10 scroll-mt-32">

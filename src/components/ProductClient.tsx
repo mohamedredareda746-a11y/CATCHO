@@ -15,7 +15,7 @@ import { rememberProduct } from "./RecentlyViewed";
  * color/size variant selection, per-variant stock and price, quantity, COD note.
  * `children` = server-rendered title/seller block; `galleryFoot` = trust badges.
  */
-export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, shipper, sellerName, returnsText }: {
+export function ProductSection({ product, children, galleryFoot, freeAboveDh, deliveryFrom, deliveryTo, deliverTo, shipper, sellerName }: {
   product: Product;
   children: React.ReactNode;
   galleryFoot?: React.ReactNode;
@@ -26,7 +26,6 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
   deliverTo?: string;
   shipper?: string;
   sellerName?: string;
-  returnsText?: string;
 }) {
   const { t, api, refreshCart, toast, openCart, lang } = useApp();
   const router = useRouter();
@@ -241,16 +240,6 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh, de
           <div className="flex gap-3">
             <dt className="w-32 shrink-0 font-bold text-stone-500">{t.shipperSeller}</dt>
             <dd className="min-w-0 text-ink font-semibold truncate">{shipper || sellerName || "Catch"}</dd>
-          </div>
-          {returnsText && (
-            <div className="flex gap-3">
-              <dt className="w-32 shrink-0 font-bold text-stone-500">{t.returns}</dt>
-              <dd className="min-w-0 text-ink">{returnsText}</dd>
-            </div>
-          )}
-          <div className="flex gap-3">
-            <dt className="w-32 shrink-0 font-bold text-stone-500">{t.cod}</dt>
-            <dd className="min-w-0 text-ink">{t.cod}</dd>
           </div>
         </dl>
       </div>
