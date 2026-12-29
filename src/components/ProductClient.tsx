@@ -198,7 +198,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
           {freeAboveDh != null && <span className="chip bg-pine/10 text-pine">{t.freeDeliveryFrom} {freeAboveDh} MAD</span>}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button disabled={!purchasable} onClick={() => void add(false)} className="btn-gold px-6 py-3 text-base font-black">
+          <button disabled={!purchasable} onClick={() => void add(false)} className="btn-sun px-6 py-3 text-base font-black">
             {added ? <><Check size={18} className="animate-check-pop" /> {t.addToCart}</> : <><ShoppingBag size={18} />{t.addToCart}</>}
           </button>
           <button disabled={!purchasable} onClick={() => void add(true)} className="btn-dark px-6 py-3 text-base"><Zap size={18} />{t.buyNow}</button>

@@ -51,6 +51,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .btn-dark { @apply btn bg-ink text-white shadow-card hover:bg-pine; }
   .btn-ghost { @apply btn bg-white border border-line text-stone-700 hover:border-pine/50 hover:text-pine; }
   .btn-gold { @apply btn bg-gold text-ink shadow-card hover:brightness-105; }
+  /* Amazon-style primary yellow */
+  .btn-sun { @apply btn bg-sun text-ink border border-[#E8C40C] shadow-card hover:brightness-95; }
   .btn-danger { @apply btn bg-white border border-red-300 text-red-700 hover:bg-red-50; }
   .btn-sm { @apply px-3.5 py-1.5 text-xs; }
   .icon-btn { @apply inline-flex items-center justify-center rounded-full p-2 hover:bg-sand transition active:scale-95; }

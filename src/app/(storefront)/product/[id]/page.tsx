@@ -116,7 +116,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
       <div className="grid lg:grid-cols-2 gap-8 mt-8 items-start">
         {m && (
-          <div className="rounded-3xl bg-gold border-2 border-yellow-600/50 shadow-card p-5 sm:p-6 text-ink">
+          <div className="rounded-3xl bg-sun border-2 border-[#E8C40C] shadow-card p-5 sm:p-6 text-ink">
             <p className="text-[12px] font-black uppercase tracking-widest text-ink/70 flex items-center gap-1.5"><StoreIcon size={15} /> {t.soldBy}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
