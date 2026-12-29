@@ -4,7 +4,7 @@ import { ShieldCheck, Truck, RotateCcw, Store as StoreIcon, Banknote, MapPin } f
 import { catalog, catName, reviewsFor, ratingOf } from "@/lib/server";
 import { DICTS, isLang } from "@/lib/i18n";
 import { cookies } from "next/headers";
-import { ProductSection, ProductReviews, WriteReview, QandA, ReportButton } from "@/components/ProductClient";
+import { ProductSection, ProductReviews, WriteReview, ReportButton } from "@/components/ProductClient";
 import { ProductTabs } from "@/components/ProductTabs";
 import { summarizeReviews, joinAspects } from "@/lib/reviewSummary";
 import { ProductCard, Stars } from "@/components/ui";
@@ -65,7 +65,6 @@ export default function ProductPage({ params }: { params: { id: string } }) {
     })
     .slice(0, 4);
   const reviews = reviewsFor(p.id);
-  const questions = db.questions.filter((q) => q.productId === p.id);
   const avg = ratingOf(p);
   const settings = (db as any).settings || {};
   const jsonLd = {
@@ -245,11 +244,6 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             </div>
           </details>
         )}
-
-        <div className="mt-8">
-          <h3 className="font-display text-xl font-black mb-3">{t.questions}</h3>
-          <QandA productId={p.id} questions={questions} />
-        </div>
       </section>
 
       {/* ---------------------------------------------------------------- EXPLORE */}
