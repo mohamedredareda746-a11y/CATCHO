@@ -22,7 +22,7 @@ export const cleanBrandName = (value?: string | null): string =>
     .trim();
 
 /** descriptions that only say "this is demo data" are worse than no description */
-const PLACEHOLDER = /^(?:produit de démonstration|fiche de test|demo product|test record)/i;
+const PLACEHOLDER = /^(?:produit de d[ée]monstration|boutique de d[ée]monstration|magasin de d[ée]monstration|fiche de test|demo (?:product|store|shop)|test record)/i;
 
 export const usableDescription = (value?: string | null): string => {
   const text = stripDemoTag(value);

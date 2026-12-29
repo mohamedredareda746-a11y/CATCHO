@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cleanBrandName } from "@/lib/displayText";
+import { cleanBrandName, usableDescription } from "@/lib/displayText";
 import { catalog } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
 import { VerifiedBadge } from "@/components/ui";
@@ -29,7 +29,7 @@ export default function StoresPage({ searchParams }: { searchParams: { q?: strin
             <div className="p-4">
               <p className="font-extrabold text-lg">{cleanBrandName(m.name)}</p><div className="mt-1"><VerifiedBadge merchant={m} /></div>
               <p className="text-xs text-stone-500 mt-1">{sellerTypeLabel(m.type, lang)} · {merchantCategoryLabel(m.category, lang)} · {m.city} — {m.district}</p>
-              <p className="text-sm text-stone-600 mt-2 line-clamp-2">{m.description}</p>
+              {usableDescription(m.description) && <p className="text-sm text-stone-600 mt-2 line-clamp-2">{usableDescription(m.description)}</p>}
               <p className="text-xs font-bold text-pine mt-3">{products.filter((p) => p.merchantId === m.id).length} · {t.results} →</p>
             </div>
           </Link>
