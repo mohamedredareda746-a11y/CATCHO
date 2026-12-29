@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, LayoutGrid, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, SlidersHorizontal, LayoutGrid, Star, X } from "lucide-react";
 import { loadDB } from "@/lib/db";
 import { catName } from "@/lib/server";
 import { DICTS, isLang } from "@/lib/i18n";
@@ -189,6 +189,46 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
           <SlidersHorizontal size={13} className="text-pine" /> {t.filters}
         </a>
       </div>
+
+      {/* ACTIVE FILTERS — every applied filter is removable in one tap */}
+      {(() => {
+        const url = (patch: Record<string, string>) => pageUrl({ ...searchParams, ...patch }, 1);
+        const chips: { label: string; href: string }[] = [];
+        if (searchParams.q) chips.push({ label: `«${searchParams.q}»`, href: url({ q: "" }) });
+        if (currentCat) {
+          const c = shopDb.categories.find((x) => x.id === currentCat);
+          chips.push({ label: catName(c?.name, lang) || currentCat, href: url({ category: "" }) });
+        }
+        if (searchParams.brand) chips.push({ label: searchParams.brand, href: url({ brand: "" }) });
+        if (searchParams.store) {
+          const m = shopDb.merchants.find((x) => x.id === searchParams.store || x.slug === searchParams.store);
+          chips.push({ label: cleanBrandName(m?.name) || searchParams.store, href: url({ store: "" }) });
+        }
+        if (searchParams.city) chips.push({ label: searchParams.city, href: url({ city: "" }) });
+        if (searchParams.district) chips.push({ label: searchParams.district, href: url({ district: "" }) });
+        if (searchParams.min || searchParams.max) {
+          const label = searchParams.min && searchParams.max ? `${searchParams.min} – ${searchParams.max} DH`
+            : searchParams.min ? `${searchParams.min} DH +` : `≤ ${searchParams.max} DH`;
+          chips.push({ label, href: url({ min: "", max: "" }) });
+        }
+        if (searchParams.avail === "1") chips.push({ label: t.onlyAvailable, href: url({ avail: "" }) });
+        if (searchParams.rating) chips.push({ label: `${searchParams.rating}★ +`, href: url({ rating: "" }) });
+        if (searchParams.sort === "best") chips.push({ label: t.dealsOnly, href: url({ sort: "" }) });
+        if (!chips.length) return null;
+        return (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-black uppercase tracking-wide text-stone-400">{t.filters}</span>
+            {chips.map((c) => (
+              <a key={c.label + c.href} href={c.href} className="inline-flex items-center gap-1 rounded-full border border-pine/30 bg-pine/5 px-2.5 py-1 text-[12px] font-bold text-pine hover:bg-pine/10 min-h-[30px]">
+                <span className="max-w-[160px] truncate">{c.label}</span>
+                <X size={12} aria-hidden />
+                <span className="sr-only">{t.resetFilters}</span>
+              </a>
+            ))}
+            <a href={pageUrl({}, 1)} className="ms-1 text-[11.5px] font-bold text-clay hover:underline">{t.resetFilters}</a>
+          </div>
+        );
+      })()}
 
       <div className="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
         {/* Filters: collapsible drawer on mobile, sticky sidebar on desktop */}

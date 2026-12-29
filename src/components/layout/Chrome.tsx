@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight, ChevronUp, LayoutGrid, UserRound } from "lucide-react";
+import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight, ChevronUp, LayoutGrid, UserRound, Truck } from "lucide-react";
 import { madShort, variantLabel } from "@/lib/logic";
 import { productName } from "@/lib/displayText";
 import { SkeletonCard } from "@/components/ui/anim";
@@ -15,9 +15,29 @@ export function Header() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cartData, setCartData] = useState<any>(null);
   const [cartBusy, setCartBusy] = useState(false);
+  const [fees, setFees] = useState<{ tangier: number; other: number; freeAbove: number } | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const [q, setQ] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    try { setRecent(JSON.parse(localStorage.getItem("catch_recent_searches") || "[]").slice(0, 5)); } catch {}
+  }, []);
+  const rememberSearch = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    const next = [clean, ...recent.filter((r) => r.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+    setRecent(next);
+    try { localStorage.setItem("catch_recent_searches", JSON.stringify(next)); } catch {}
+  };
+  const submitSearch = (term: string) => (e: React.FormEvent) => {
+    e.preventDefault();
+    rememberSearch(term);
+    setSearchOpen(false);
+    router.push("/shop?q=" + encodeURIComponent(term));
+  };
+  const clearRecent = () => { setRecent([]); try { localStorage.removeItem("catch_recent_searches"); } catch {} };
   // the search field mirrors ?q= — e.g. the category word someone just clicked
   useEffect(() => {
     try { setQ(new URLSearchParams(window.location.search).get("q") || ""); } catch {}
@@ -40,7 +60,29 @@ export function Header() {
     window.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [menuOpen]);
-  const loadCart = async () => { setCartBusy(true); try { setCartData(await api("cart:get", {}, "GET")); } catch {} setCartBusy(false); };
+  const loadCart = async () => {
+    setCartBusy(true);
+    try {
+      const [c, st] = await Promise.all([
+        api("cart:get", {}, "GET"),
+        fees ? Promise.resolve(null) : api("site:settings", {}, "GET").catch(() => null),
+      ]);
+      setCartData(c);
+      if (st) setFees({
+        tangier: Math.round((st.deliveryFeeTangierCents || 0) / 100),
+        other: Math.round((st.deliveryFeeOtherCents || 0) / 100),
+        freeAbove: Math.round((st.freeDeliveryAboveCents || 0) / 100),
+      });
+    } catch {}
+    setCartBusy(false);
+  };
+  /** delivery estimate for one store group, in dirhams */
+  const groupFee = (g: any) => {
+    if (!fees) return null;
+    const subtotal = (g.items || []).reduce((s2: number, it: any) => s2 + it.unitPriceCents * it.qty, 0) / 100;
+    if (fees.freeAbove > 0 && subtotal >= fees.freeAbove) return 0;
+    return g.merchant?.city === "Tanger" ? fees.tangier : fees.other;
+  };
   useEffect(() => { if (cartNonce > 0) { setCartOpen(true); void loadCart(); } }, [cartNonce]); // eslint-disable-line
   useEffect(() => { if (cartOpen) void loadCart(); }, [cartOpen]); // eslint-disable-line
   useEffect(() => {
@@ -64,16 +106,52 @@ export function Header() {
             <span className="mt-1 hidden sm:block text-[10px] font-semibold leading-none text-stone-500">{t.brandTagline}</span>
           </span>
         </Link>
-        <form className="flex-1 min-w-0 hidden sm:flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+        {/* desktop search — recent searches on focus */}
+        <form className="flex-1 min-w-0 hidden sm:flex" onSubmit={submitSearch(q)}>
           <div className="relative flex-1">
             <Search size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full rounded-full border border-line bg-sand ps-10 pe-4 py-2.5 text-sm" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setSearchOpen(true)}
+              onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
+              placeholder={t.search} aria-label={t.search} aria-expanded={searchOpen}
+              className="w-full rounded-full border border-line bg-sand ps-10 pe-4 py-2.5 text-sm" />
+            {searchOpen && recent.length > 0 && (
+              <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-2xl border border-line bg-white shadow-pop">
+                <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                  <span className="text-[10.5px] font-black uppercase tracking-wide text-stone-400">{t.recentSearches}</span>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearRecent} className="text-[11px] font-bold text-pine hover:underline">{t.clearRecent}</button>
+                </div>
+                {recent.map((r) => (
+                  <button key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); rememberSearch(r); setSearchOpen(false); router.push("/shop?q=" + encodeURIComponent(r)); }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] font-semibold text-ink hover:bg-sand">
+                    <Search size={13} className="text-stone-400 shrink-0" /> <span className="truncate">{r}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </form>
-        <form className="sm:hidden flex-1 min-w-0" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
+        {/* phone search — same behaviour, compact */}
+        <form className="sm:hidden flex-1 min-w-0" onSubmit={submitSearch(q)}>
           <div className="relative">
             <Search size={13} className="absolute start-2 top-1/2 -translate-y-1/2 text-stone-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full h-7 rounded-full border border-line bg-sand ps-7 pe-2 text-[11.5px]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setSearchOpen(true)}
+              onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
+              placeholder={t.search} aria-label={t.search} aria-expanded={searchOpen}
+              className="w-full h-7 rounded-full border border-line bg-sand ps-7 pe-2 text-[11.5px]" />
+            {searchOpen && recent.length > 0 && (
+              <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-pop">
+                <div className="flex items-center justify-between px-2.5 pt-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wide text-stone-400">{t.recentSearches}</span>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearRecent} className="text-[10.5px] font-bold text-pine">{t.clearRecent}</button>
+                </div>
+                {recent.map((r) => (
+                  <button key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); rememberSearch(r); setSearchOpen(false); router.push("/shop?q=" + encodeURIComponent(r)); }}
+                    className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-start text-[12px] font-semibold text-ink hover:bg-sand">
+                    <Search size={11} className="text-stone-400 shrink-0" /> <span className="truncate">{r}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </form>
         <div className="flex items-center gap-1 sm:gap-2 ms-auto">
@@ -189,10 +267,27 @@ export function Header() {
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cartBusy && !cartData && <SkeletonCard />}
-              {cartData && (cartData.items || []).length === 0 && <p className="text-center text-stone-500 py-10 text-sm">{t.emptyCart || t.cart}</p>}
+              {cartData && (cartData.items || []).length === 0 && (
+                <div className="py-10 text-center">
+                  <p className="text-4xl" aria-hidden>🛍️</p>
+                  <p className="mt-3 text-sm font-bold text-stone-600">{t.emptyCart || t.cart}</p>
+                  <button onClick={() => setCartOpen(false)} className="btn-sun mt-4 px-5 py-2.5 text-sm font-black min-h-[44px]">{t.continueShopping}</button>
+                </div>
+              )}
               {(cartData?.groups || []).map((g: any) => (
                 <div key={g.merchant?.id}>
-                  <p className="text-xs font-bold text-stone-500 mb-1.5">{g.merchant?.name}</p>
+                  <p className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    <span className="font-bold text-stone-600">{g.merchant?.name}</span>
+                    {(() => {
+                      const fee = groupFee(g);
+                      if (fee == null) return null;
+                      return (
+                        <span className={"inline-flex items-center gap-1 " + (fee === 0 ? "text-pine font-bold" : "text-stone-500")}>
+                          <Truck size={12} /> {t.deliveryFee}: {fee === 0 ? t.deliveryFree : fee + " DH"}
+                        </span>
+                      );
+                    })()}
+                  </p>
                   <div className="space-y-2">
                     {g.items.map((it: any, i: number) => (
                       <div key={i} className="flex gap-2.5 rounded-2xl border border-line p-2.5 items-center">
@@ -216,10 +311,24 @@ export function Header() {
             </div>
             {cartData && (cartData.items || []).length > 0 && (
               <div className="border-t border-line p-4 space-y-2">
-                <div className="flex justify-between font-bold"><span>{t.subtotal || "Sous-total"}</span><span className="text-pine text-lg font-black">{madShort(cartData.totalCents || 0)}</span></div>
-                <p className="text-[11px] text-stone-400">{lang === "ar" ? "رسوم التوصيل تُحسب عند الدفع حسب المدينة." : lang === "en" ? "Delivery fees are calculated at checkout by city." : "Frais de livraison calculés au paiement selon la ville."}</p>
+                <div className="flex justify-between font-bold"><span>{t.subtotal || "Sous-total"}</span><span className="text-ink text-lg font-black">{madShort(cartData.totalCents || 0)}</span></div>
+                {(() => {
+                  const est = (cartData?.groups || []).reduce((sum: number, g: any) => {
+                    const fee = groupFee(g);
+                    return sum + (fee == null ? 0 : fee * 100);
+                  }, 0);
+                  if (!fees) return <p className="text-[11px] text-stone-500">{t.deliveryFeeNote}</p>;
+                  return (
+                    <div className="flex justify-between text-[12.5px] font-semibold text-stone-600">
+                      <span className="inline-flex items-center gap-1"><Truck size={13} className="text-pine" /> {t.deliveryFee}</span>
+                      <span>{est === 0 ? <b className="text-pine">{t.deliveryFree}</b> : <b className="text-ink">{(est / 100).toFixed(0)} DH</b>}</span>
+                    </div>
+                  );
+                })()}
+                <p className="text-[11px] text-stone-500">{t.deliveryFeeNote}</p>
                 <button onClick={() => { setCartOpen(false); router.push("/checkout"); }} className="btn-primary w-full">{t.checkout} <ArrowRight size={16} className="rtl:rotate-180" /></button>
                 <Link href="/cart" onClick={() => setCartOpen(false)} className="btn-ghost w-full">{t.cart}</Link>
+                <button onClick={() => setCartOpen(false)} className="w-full py-1.5 text-[12.5px] font-bold text-pine hover:underline min-h-[36px]">{t.continueShopping}</button>
               </div>
             )}
           </aside>
