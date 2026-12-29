@@ -4,9 +4,9 @@ import { ShieldCheck, Truck, RotateCcw, Store as StoreIcon, Banknote, MapPin } f
 import { catalog, catName, reviewsFor, ratingOf } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
 import { ProductSection, ProductReviews, WriteReview, QandA, ReportButton } from "@/components/ProductClient";
-import { ProductCard, VerifiedBadge, Stars } from "@/components/ui";
+import { ProductCard, Stars } from "@/components/ui";
 import { Reveal } from "@/components/ui/anim";
-import { sellerTypeLabel, madShort, productStock, deliveryMethodLabels, attributeLabel } from "@/lib/logic";
+import { madShort, productStock, deliveryMethodLabels, attributeLabel } from "@/lib/logic";
 import { loadDB } from "@/lib/db";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
@@ -96,15 +96,13 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}
         galleryFoot={(
-          <div className="mt-4 grid sm:grid-cols-3 gap-3 text-xs">
+          <div className="mt-4 grid sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><Truck className="text-pine shrink-0" size={18} /><span>{t.delivery} · {deliveryMethodLabels(m?.deliveryMethods || [], lang)}</span></div>
             <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><RotateCcw className="text-pine shrink-0" size={18} /><span>{m?.returnPolicy}</span></div>
-            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><ShieldCheck className="text-pine shrink-0" size={18} /><span>{t.verifiedSeller} — {t.report}</span></div>
           </div>
         )}>
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
           <span className="chip bg-sand font-bold">{p.brand}</span>
-          <span>{sellerTypeLabel(m?.type || "", lang)}</span>
           {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{p.name}</h1>
@@ -118,19 +116,18 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
       <div className="grid lg:grid-cols-2 gap-8 mt-8 items-start">
         {m && (
-          <div className="rounded-3xl bg-white border border-line shadow-card p-4">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400 flex items-center gap-1"><StoreIcon size={13} /> {t.soldBy}</p>
+          <div className="rounded-3xl bg-gold border-2 border-yellow-600/50 shadow-card p-5 sm:p-6 text-ink">
+            <p className="text-[12px] font-black uppercase tracking-widest text-ink/70 flex items-center gap-1.5"><StoreIcon size={15} /> {t.soldBy}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <Link href={"/store/" + m.slug} className="font-extrabold text-lg hover:text-pine">{m.name}</Link>
-                <div className="mt-1"><VerifiedBadge merchant={m} /></div>
-                <p className="text-xs text-stone-500 mt-1 flex items-center gap-1"><MapPin size={12} className="text-pine" /> {m.city} · {m.district} · {sellerTypeLabel(m.type, lang)}</p>
+              <div className="min-w-0">
+                <Link href={"/store/" + m.slug} className="font-display font-black text-xl sm:text-2xl leading-tight text-ink hover:underline">{m.name}</Link>
+                <p className="text-sm font-semibold text-ink/80 mt-1 flex items-center gap-1"><MapPin size={14} /> {m.city} · {m.district}</p>
               </div>
-              <Link href={"/store/" + m.slug} className="btn-dark btn-sm">{t.visitStore}</Link>
+              <Link href={"/store/" + m.slug} className="rounded-full bg-ink text-white px-4 py-2.5 text-sm font-bold hover:bg-ink/90 min-h-[44px] inline-flex items-center">{t.visitStore}</Link>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 items-center">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 items-center text-ink/80">
               <ReportButton targetType="merchant" targetId={m.id} label={t.report + " " + t.store} />
-              <span className="text-[11px] text-stone-400 inline-flex items-center gap-1"><Banknote size={12} /> {t.cod}</span>
+              <span className="text-[12px] font-semibold inline-flex items-center gap-1"><Banknote size={13} /> {t.cod}</span>
             </div>
           </div>
         )}
@@ -138,7 +135,6 @@ export default function ProductPage({ params }: { params: { id: string } }) {
           <p className="flex gap-2"><Truck size={16} className="text-pine shrink-0" /><span><b>{t.delivery}</b> — {m?.deliveryMethods.join(" · ")}</span></p>
           <p className="flex gap-2"><Banknote size={16} className="text-pine shrink-0" /><span><b>{t.cod}</b> — {lang === "ar" ? "الدفع نقداً عند الاستلام" : lang === "en" ? "Cash on delivery" : "Paiement en espèces à la livraison"}</span></p>
           <p className="flex gap-2"><RotateCcw size={16} className="text-pine shrink-0" /><span><b>{t.returns}</b> — {m?.returnPolicy} · <Link href="/legal/retours-remboursements" className="text-pine font-bold hover:underline">{lang === "ar" ? "سياسة الإرجاع" : lang === "en" ? "Returns policy" : "Politique de retour"}</Link></span></p>
-          <p className="flex gap-2"><ShieldCheck size={16} className="text-pine shrink-0" /><span>{t.verifiedSeller}</span></p>
         </div>
       </div>
 

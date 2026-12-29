@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { ShoppingBag, Star, ShieldCheck, BadgeCheck, Truck, Check } from "lucide-react";
+import { ShoppingBag, Star, BadgeCheck, Truck, Check } from "lucide-react";
 import { useApp } from "./AppProvider";
-import { madShort, productStock, sellerTypeLabel } from "@/lib/logic";
+import { madShort, productStock } from "@/lib/logic";
 import { SmartImage } from "@/components/ui/SmartImage";
 import type { Product, Merchant } from "@/lib/types";
 
@@ -153,13 +153,8 @@ export function ProductRow({
             <ShoppingBag size={15} /> {msg || t.addToCart}
           </button>
           <Link href={href} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-3 py-2 text-[12.5px] font-bold text-stone-700 hover:bg-sand min-h-[40px]">
-            <Check size={14} className="text-pine" /> {sellerTypeLabel(merchant?.type || "physical_store", lang)}
+            <Check size={14} className="text-pine" /> {t.viewDetails}
           </Link>
-          {merchant?.verificationStatus === "verified" && (
-            <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-pine">
-              <ShieldCheck size={13} /> {t.verifiedSeller}
-            </span>
-          )}
         </div>
       </div>
     </article>

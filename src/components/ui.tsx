@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShoppingBag, ShieldCheck, Star, MapPin, BadgeCheck } from "lucide-react";
 import { useApp } from "./AppProvider";
-import { madShort, productStock, sellerTypeLabel } from "@/lib/logic";
+import { madShort, productStock } from "@/lib/logic";
 import { SmartImage } from "@/components/ui/SmartImage";
 export { sellerTypeLabel } from "@/lib/logic";
 export { inputCls } from "@/lib/logic";
@@ -58,10 +58,7 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
         {compact ? (
           <div className="mt-1"><Stars avg={avg} count={product.ratingCount} /></div>
         ) : (
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <Stars avg={avg} count={product.ratingCount} />
-            <span className="text-[11px] text-stone-500 truncate">{sellerTypeLabel(merchant?.type || "physical_store", lang)}</span>
-          </div>
+          <div className="mt-1"><Stars avg={avg} count={product.ratingCount} /></div>
         )}
         {colorDots.length > 0 && (
           <div className="mt-1.5 flex items-center gap-1" aria-hidden="true">
