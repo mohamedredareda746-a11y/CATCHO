@@ -56,6 +56,8 @@ describe("homepage category wall (15 big cards × 4 category pictures)", () => {
     for (const g of groups.filter((x) => x.id !== "local-shops")) {
       for (const t of g.tiles) {
         expect(t.href).toMatch(/^\/shop\?category=/);   // links to a category
+        expect(t.href).toContain("&q=");                  // the clicked word goes in the search field
+        expect(t.href).toContain("&src=cat");
         expect(t.href).not.toContain("/product/");
         expect(titles.has(t.title), t.title).toBe(true);   // caption = category name
       }
@@ -84,6 +86,14 @@ describe("homepage category wall (15 big cards × 4 category pictures)", () => {
         expect(t.img).toMatch(/^\/img\//);      // picture is separate from the text
         expect(t.bg).toMatch(/^#[0-9a-f]{6}$/i); // picture background colour
       }
+    }
+  });
+
+  it("sends the clicked category word to the search field", () => {
+    for (const g of groups.filter((x) => x.id !== "local-shops")) {
+      const name = catName(categories.find((c) => c.id === g.id)!.name, "ar");
+      expect(decodeURIComponent(g.href)).toContain("q=" + name);
+      for (const t of g.tiles) expect(decodeURIComponent(t.href)).toContain("q=" + t.title);
     }
   });
 

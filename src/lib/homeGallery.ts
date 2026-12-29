@@ -90,6 +90,10 @@ export function toTile(c: Candidate): GalleryTile {
   return { href: c.href, img: c.img, bg, tone, kicker: c.kicker, title: c.title };
 }
 
+/** clicking a category card opens its products AND puts the clicked name in the search field */
+export const catShopHref = (id: string, label: string) =>
+  "/shop?category=" + encodeURIComponent(id) + "&q=" + encodeURIComponent(label) + "&src=cat";
+
 const short = (s: string, n = 34) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 /** demo catalogue names carry a "(démo)" suffix — not for display */
 const cleanName = (s: string) => String(s).replace(/\s*\((?:d[ée]mo|demo)\)\s*$/i, "").trim();
@@ -190,14 +194,16 @@ export function buildGallery(opts: {
       const img = imageFor(k, tone);
       if (!img) continue;
       const { tone: tTone } = bgOf(img);
-      tiles.push({ href: "/shop?category=" + k.id, img, bg: "", tone: tTone, kicker: "", title: String(catName(k.name, lang)).trim() });
+      const label = String(catName(k.name, lang)).trim();
+      // &q=<category name>&src=cat -> the clicked word appears in the search field
+      tiles.push({ href: catShopHref(k.id, label), img, bg: "", tone: tTone, kicker: "", title: label });
     }
     if (tiles.length < 4) return;
     // one background colour for the four pictures of a card
     const cardBg = bgOf(tiles[0].img).bg;
     for (const t of tiles) t.bg = cardBg;
     usedCat.add(c.id);
-    groups.push({ id: c.id, slug: String(c.slug || ""), title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles });
+    groups.push({ id: c.id, slug: String(c.slug || ""), title: catName(c.name, lang), href: catShopHref(c.id, catName(c.name, lang)), tiles });
   };
 
   // 15 big cards max: one per category (main categories first, then sub-categories)

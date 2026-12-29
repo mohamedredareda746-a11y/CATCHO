@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { Search, ShoppingBag, Bell, Globe, Menu, Store, LayoutDashboard, ShieldCheck, Bike, X, Minus, Plus, Trash2, ArrowRight, ChevronUp, LayoutGrid, UserRound } from "lucide-react";
 import { madShort, variantLabel } from "@/lib/logic";
 import { SkeletonCard } from "@/components/ui/anim";
@@ -15,7 +15,12 @@ export function Header() {
   const [cartData, setCartData] = useState<any>(null);
   const [cartBusy, setCartBusy] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
   const [q, setQ] = useState("");
+  // the search field mirrors ?q= — e.g. the category word someone just clicked
+  useEffect(() => {
+    try { setQ(new URLSearchParams(window.location.search).get("q") || ""); } catch {}
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [showN, setShowN] = useState(false);

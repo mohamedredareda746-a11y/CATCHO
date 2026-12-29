@@ -3,7 +3,7 @@ import { DICTS, headlineFor } from "@/lib/i18n";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { CategoryLoop } from "@/components/CategoryLoop";
 import { CategoryWall } from "@/components/CategoryWall";
-import { buildGallery } from "@/lib/homeGallery";
+import { buildGallery, catShopHref } from "@/lib/homeGallery";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export default function Home() {
   };
   const loopItems = [...topCats, ...subCats].slice(0, 10).map((c) => ({
     id: c.id,
-    href: "/shop?category=" + c.id,
+    href: catShopHref(c.id, cn(c.id)),
     name: cn(c.id),
     count: scopeCount(c.id),
     img: catImage(c),

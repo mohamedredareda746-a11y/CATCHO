@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, LayoutGrid, Star } from "lucide-react";
 import { loadDB } from "@/lib/db";
 import { catName } from "@/lib/server";
-import { DICTS } from "@/lib/i18n";
+import { DICTS, isLang } from "@/lib/i18n";
 import { queryCatalog, type CatalogQuery } from "@/lib/catalogQuery";
-import { ProductCard } from "@/components/ui";
+import { ProductRow } from "@/components/ProductRow";
 import { madShort, sellerTypeLabel, inputCls } from "@/lib/logic";
 import { CityCookie } from "@/components/CityCookie";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 12;
 
 export async function generateMetadata({ searchParams }: { searchParams: Record<string, string | undefined> }) {
-  const lang = (cookies().get("catch_lang")?.value === "en" || cookies().get("catch_lang")?.value === "ar" ? cookies().get("catch_lang")!.value : "fr") as "fr" | "en" | "ar";
+  const lang = isLang(cookies().get("catch_lang")?.value);
   const t = DICTS[lang];
   const crumb = searchParams.q ? ` — «${searchParams.q}»` : "";
   return {
@@ -33,12 +33,15 @@ function pageUrl(params: Record<string, string | undefined>, page: number): stri
 }
 
 export default async function Shop({ searchParams }: { searchParams: Record<string, string | undefined> }) {
-  const lang = (cookies().get("catch_lang")?.value === "en" || cookies().get("catch_lang")?.value === "ar" ? cookies().get("catch_lang")!.value : "fr") as "fr" | "en" | "ar";
+  const lang = isLang(cookies().get("catch_lang")?.value);
   const t = DICTS[lang];
   const nearbyCity = cookies().get("catch_city")?.value ? decodeURIComponent(cookies().get("catch_city")!.value) : "Tanger";
 
+  // A category card sends ?category=…&q=<category name>&src=cat: the clicked word is
+  // display-only (it fills the search field), the listing shows the whole category.
+  const cardClick = searchParams.src === "cat";
   const query: CatalogQuery = {
-    q: searchParams.q || undefined,
+    q: cardClick ? undefined : searchParams.q || undefined,
     categoryId: searchParams.category || undefined,
     brand: searchParams.brand || undefined,
     storeId: searchParams.store || undefined,
@@ -55,6 +58,7 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
     nearbyCity,
   };
   const r = await queryCatalog(query);
+
   const types = ["physical_store", "online_brand", "manufacturer", "authorized_distributor", "producer_creator"];
 
   const pageWindow = [...new Set([1, r.page - 1, r.page, r.page + 1, r.totalPages].filter((n) => n >= 1 && n <= r.totalPages))].sort((a, b) => a - b);
@@ -64,6 +68,15 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
   const verifiedActive = new Set(shopDb.merchants.filter((m) => m.status === "active" && m.verificationStatus === "verified").map((m) => m.id));
   const activeProds = shopDb.products.filter((x) => x.status === "active" && verifiedActive.has(x.merchantId));
   const countOf = (cid: string) => activeProds.filter((x) => x.categoryId === cid).length;
+  // Delivery estimate + free-delivery threshold, computed on the server so the
+  // client rows render the exact same date during hydration.
+  const freeAboveCents = Number((shopDb as any).settings?.freeDeliveryAboveCents) || 0;
+  const localeOf = { fr: "fr-MA", en: "en-GB", ar: "ar-MA" } as const;
+  const etaFor = (merchantCity?: string) => {
+    const d = new Date();
+    d.setDate(d.getDate() + (merchantCity && merchantCity === nearbyCity ? 2 : 4));
+    return new Intl.DateTimeFormat(localeOf[lang], { weekday: "short", day: "numeric", month: "short" }).format(d);
+  };
   const parents = shopDb.categories.filter((c) => !c.parentId && c.active !== false);
   const currentCat = searchParams.category || "";
   const deptUrl = (cid: string) => pageUrl({ ...searchParams, category: cid }, 1);
@@ -189,17 +202,73 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
         </details>
 
         <div>
+          {/* Amazon-style suggested filters: one tap to narrow the results */}
+          <div className="mb-4 -mx-3 px-3 sm:mx-0 sm:px-0">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-ink text-white text-[11.5px] font-bold px-2.5 py-1.5">
+                <SlidersHorizontal size={12} /> {t.suggestedFilters}
+              </span>
+              {(() => {
+                const current = shopDb.categories.find((c) => c.id === currentCat);
+                const chips: { label: string; href: string; active: boolean }[] = [];
+                const seenChip = new Set<string>();
+                const pushChip = (label: string, href: string, active: boolean) => {
+                  const key = label + href;
+                  if (seenChip.has(key)) return;
+                  seenChip.add(key);
+                  chips.push({ label, href, active });
+                };
+                if (current) {
+                  pushChip(t.allCategories, pageUrl({ ...searchParams, category: "", q: "" }, 1), false);
+                  for (const kid of shopDb.categories.filter((k) => k.parentId === current.id && k.active !== false)) {
+                    if (!countOf(kid.id)) continue;
+                    pushChip(catName(kid.name, lang) + " (" + countOf(kid.id) + ")", deptUrl(kid.id), false);
+                  }
+                  const parent = current.parentId ? shopDb.categories.find((k) => k.id === current.parentId) : null;
+                  if (parent) pushChip(catName(parent.name, lang) + " (" + (countOf(parent.id) + shopDb.categories.filter((k) => k.parentId === parent.id).reduce((a, k) => a + countOf(k.id), 0)) + ")", deptUrl(parent.id), false);
+                } else {
+                  for (const c of parents) {
+                    const kids = shopDb.categories.filter((k) => k.parentId === c.id && k.active !== false);
+                    const scope = countOf(c.id) + kids.reduce((a, k) => a + countOf(k.id), 0);
+                    if (!scope) continue;
+                    if (chips.length >= 8) break;
+                    pushChip(catName(c.name, lang) + " (" + scope + ")", deptUrl(c.id), false);
+                  }
+                }
+                pushChip(t.onlyAvailable, pageUrl({ ...searchParams, avail: searchParams.avail === "1" ? "" : "1" }, 1), searchParams.avail === "1");
+                pushChip(t.fourStarsUp, pageUrl({ ...searchParams, rating: searchParams.rating === "4" ? "" : "4" }, 1), searchParams.rating === "4");
+                pushChip(t.dealsOnly, pageUrl({ ...searchParams, sort: searchParams.sort === "best" ? "" : "best" }, 1), searchParams.sort === "best");
+                return chips.map((c) => (
+                  <Link key={c.label + c.href} href={c.href} aria-current={c.active ? "true" : undefined}
+                    className={"shrink-0 rounded-full border px-3 py-1.5 text-[12.5px] font-bold transition min-h-[34px] inline-flex items-center " + (c.active ? "bg-pine text-white border-pine" : "bg-white border-line text-stone-700 hover:bg-sand hover:border-pine/40")}>
+                    {c.label}
+                  </Link>
+                ));
+              })()}
+            </div>
+          </div>
           {(r.sponsored || []).length > 0 && !searchParams.q && !searchParams.categoryId && (searchParams.page || "1") === "1" && (
             <section className="mb-6">
               <h2 className="font-display text-lg font-black mb-1">⭐ {t.sponsored}</h2>
               <p className="text-[11px] text-yellow-800 bg-gold/15 border border-gold/40 rounded-xl px-3 py-1.5 mb-3">{lang === "ar" ? "مواضع ممولة — مميزة دائماً بعلامة «مممول»، ولا تؤثر على الترتيب العضوي للنتائج أدناه." : lang === "en" ? "Sponsored placements — always labelled, never affecting the organic results below." : "Placements sponsorisés — toujours étiquetés, sans aucun effet sur le classement organique des résultats ci-dessous."}</p>
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">{r.sponsored.map((p) => <ProductCard key={"sp-" + p.id} product={p} merchant={r.merchants.get(p.merchantId)} sponsored />)}</div>
+              <div className="space-y-3">{r.sponsored.map((p) => (
+                <ProductRow key={"sp-" + p.id} product={p} merchant={r.merchants.get(p.merchantId)} sponsored
+                  eta={etaFor(r.merchants.get(p.merchantId)?.city)} freeDeliveryFromCents={freeAboveCents || undefined} />
+              ))}</div>
             </section>
           )}
           {r.products.length ? (
             <>
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-                {r.products.map((p) => <ProductCard key={p.id} product={p} merchant={r.merchants.get(p.merchantId)} />)}
+              <div className="space-y-3">
+                {r.products.map((p) => (
+                  <ProductRow
+                    key={p.id}
+                    product={p}
+                    merchant={r.merchants.get(p.merchantId)}
+                    eta={etaFor(r.merchants.get(p.merchantId)?.city)}
+                    freeDeliveryFromCents={freeAboveCents || undefined}
+                  />
+                ))}
               </div>
               {/* Pagination (server-side, preserves every filter) */}
               {r.totalPages > 1 && (
