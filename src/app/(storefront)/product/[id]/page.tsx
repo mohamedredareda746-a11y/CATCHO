@@ -146,18 +146,18 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
       <div className="grid lg:grid-cols-2 gap-8 mt-8 items-start">
         {m && (
-          <div className="rounded-3xl bg-sun border-2 border-[#E8C40C] shadow-card p-5 sm:p-6 text-ink">
-            <p className="text-[12px] font-black uppercase tracking-widest text-ink/70 flex items-center gap-1.5"><StoreIcon size={15} /> {t.soldBy}</p>
+          <div className="rounded-2xl bg-sun border border-[#E8C40C] shadow-soft p-3 sm:p-3.5 text-ink">
+            <p className="text-[10px] font-black uppercase tracking-wide text-ink/70 flex items-center gap-1"><StoreIcon size={12} /> {t.soldBy}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <Link href={"/store/" + m.slug} className="font-display font-black text-xl sm:text-2xl leading-tight text-ink hover:underline">{cleanBrandName(m.name)}</Link>
-                <p className="text-sm font-semibold text-ink/80 mt-1 flex items-center gap-1"><MapPin size={14} /> {m.city} · {m.district}</p>
+                <Link href={"/store/" + m.slug} className="font-bold text-[13px] sm:text-sm leading-tight text-ink hover:underline">{cleanBrandName(m.name)}</Link>
+                <p className="text-[10.5px] font-semibold text-ink/75 mt-0.5 flex items-center gap-1"><MapPin size={11} /> {m.city} · {m.district}</p>
               </div>
-              <Link href={"/store/" + m.slug} className="rounded-full bg-ink text-white px-4 py-2.5 text-sm font-bold hover:bg-ink/90 min-h-[44px] inline-flex items-center">{t.visitStore}</Link>
+              <Link href={"/store/" + m.slug} className="rounded-full bg-ink text-white px-2.5 py-1 text-[10.5px] font-bold hover:bg-ink/90 min-h-[28px] inline-flex items-center">{t.visitStore}</Link>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 items-center text-ink/80">
+            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 items-center text-ink/75 text-[10px]">
               <ReportButton targetType="merchant" targetId={m.id} label={t.report + " " + t.store} />
-              <span className="text-[12px] font-semibold inline-flex items-center gap-1"><Banknote size={13} /> {t.cod}</span>
+              <span className="font-semibold inline-flex items-center gap-1"><Banknote size={11} /> {t.cod}</span>
             </div>
           </div>
         )}
