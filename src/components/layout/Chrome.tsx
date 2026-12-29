@@ -227,10 +227,10 @@ export function Header() {
     </>
   );
 }
-export function Footer() {
+export function Footer({ initial }: { initial?: any }) {
   const { t, lang, api } = useApp();
-  const [foot, setFoot] = useState<any>(null);
-  useEffect(() => { api("site:footer", {}, "GET").then(setFoot).catch(() => {}); }, []); // eslint-disable-line
+  const [foot, setFoot] = useState<any>(initial ?? null);
+  useEffect(() => { if (!initial) api("site:footer", {}, "GET").then(setFoot).catch(() => {}); }, [initial]); // eslint-disable-line
   const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const catL = (n: any) => n?.[lang] || n?.fr || "";
   // (category names are stored as {fr,en,ar}; the picker above keeps AR when present)
@@ -278,7 +278,7 @@ export function Footer() {
           <li><Link className="hover:text-gold" href="/legal/reclamations-support">{t.complaintsShort}</Link></li>
           <li><Link className="hover:text-gold" href="/legal/mentions-legales">{t.legalNoticesShort}</Link></li>
         </ul></div>
-        <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma</li><li>+212 6 00 00 00 00</li><li>{t.footerNote}</li></ul></div>
+        <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li><a className="hover:text-gold" href="mailto:support@catch.ma">support@catch.ma</a></li><li className="text-xs text-white/50">{t.replyWithin}</li><li>{t.footerNote}</li></ul></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {t.counterfeitNotice}</div>
       </div>

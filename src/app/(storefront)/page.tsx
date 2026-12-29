@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Banknote, MapPin, ShieldCheck, ShoppingBag, Store, Truck } from "lucide-react";
 import { catalog, catName } from "@/lib/server";
 import { DICTS, headlineFor } from "@/lib/i18n";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
@@ -60,6 +62,24 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 pb-4">
+      {/* HERO — the brand promise, then proof. Solid band, never text over photos. */}
+      <section className="mt-3 sm:mt-5 rounded-3xl border border-line bg-gradient-to-b from-sand to-white p-4 sm:p-7">
+        <p className="text-[10.5px] font-black uppercase tracking-[0.18em] text-pine">{t.heroEyebrow}</p>
+        <h1 className="mt-1.5 font-display text-[26px] sm:text-4xl font-black leading-tight text-ink max-w-3xl">{t.heroTitle}</h1>
+        <p className="mt-2 text-[13px] sm:text-[15px] leading-relaxed text-stone-600 max-w-2xl">{t.heroSub}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/shop" className="btn-sun px-5 py-2.5 text-[13.5px] font-black min-h-[44px] inline-flex items-center gap-1.5"><ShoppingBag size={16} /> {t.shopNow}</Link>
+          <Link href="/stores" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink hover:border-pine transition min-h-[44px]"><Store size={16} className="text-pine" /> {t.browseStores}</Link>
+          <Link href="/sell" className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold text-pine hover:underline min-h-[44px]">{t.becomeSeller}</Link>
+        </div>
+        <ul className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-[11.5px] font-bold text-stone-600">
+          {[[Banknote, t.trustCod], [ShieldCheck, t.trustVerified], [Truck, t.trustDelivery], [MapPin, t.trustLocal]].map(([Icon, label], i) => {
+            const I = Icon as typeof Banknote;
+            return <li key={i} className="flex items-center gap-1.5"><I size={15} className="text-pine shrink-0" /> <span>{label as string}</span></li>;
+          })}
+        </ul>
+      </section>
+
       {/* CATEGORY STRIP — 5 big cards in view, one step to the left every 5s */}
       <section className="mt-6">
         <CategoryLoop items={loopItems} resultLabel={t.results} />
