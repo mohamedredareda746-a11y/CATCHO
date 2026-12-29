@@ -8,6 +8,7 @@ import { queryCatalog, type CatalogQuery } from "@/lib/catalogQuery";
 import { ProductRow } from "@/components/ProductRow";
 import { madShort, sellerTypeLabel, inputCls } from "@/lib/logic";
 import { CityCookie } from "@/components/CityCookie";
+import { cleanBrandName } from "@/lib/displayText";
 
 export const dynamic = "force-dynamic";
 
@@ -160,7 +161,7 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-q">{t.search}</label><input id="f-q" name="q" defaultValue={searchParams.q || ""} placeholder={t.search} className={inputCls + " mt-1"} /></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-cat">{t.categories}</label><select id="f-cat" name="category" defaultValue={searchParams.category || ""} className={inputCls + " mt-1"}><option value="">{t.allCategories}</option>{r.categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c.name, lang)}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-brand">{t.brand}</label><select id="f-brand" name="brand" defaultValue={searchParams.brand || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.allBrands.map((b) => <option key={b}>{b}</option>)}</select></div>
-      <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-store">{t.store}</label><select id="f-store" name="store" defaultValue={searchParams.store || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.stores.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+      <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-store">{t.store}</label><select id="f-store" name="store" defaultValue={searchParams.store || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.stores.map((m) => <option key={m.id} value={m.id}>{cleanBrandName(m.name)}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-type">{t.sellerType}</label><select id="f-type" name="type" defaultValue={searchParams.type || ""} className={inputCls + " mt-1"}><option value="">—</option>{types.map((ty) => <option key={ty} value={ty}>{sellerTypeLabel(ty, lang)}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-city">{t.location}</label><select id="f-city" name="city" defaultValue={searchParams.city || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.allCities.map((c) => <option key={c}>{c}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-district">{t.district}</label><select id="f-district" name="district" defaultValue={searchParams.district || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.districts.map((d) => <option key={d}>{d}</option>)}</select></div>

@@ -9,6 +9,7 @@ import { SmartImage } from "@/components/ui/SmartImage";
 export { sellerTypeLabel } from "@/lib/logic";
 export { inputCls } from "@/lib/logic";
 import type { Product, Merchant } from "@/lib/types";
+import { cleanBrandName, stripDemoTag } from "@/lib/displayText";
 
 export function VerifiedBadge({ merchant, small }: { merchant?: Merchant | null; small?: boolean }) {
   const { t } = useApp();
@@ -59,7 +60,7 @@ export function ProductCard({ product, merchant, sponsored, compact }: { product
         {stock > 0 && stock <= 5 && <span className="absolute bottom-2 start-2 rounded-full bg-red-600 text-white text-[11px] font-bold px-2 py-1">{t.lowStock} · {stock}</span>}
       </div>
       <div className="p-3 sm:p-4">
-        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{product.name}{compact && merchant?.verificationStatus === "verified" && <BadgeCheck size={14} className="inline-block ms-1 -mt-0.5 text-pine" aria-label={t.verifiedSeller} />}</p>
+        <p className="font-bold leading-snug line-clamp-2 min-h-[2.6em]">{stripDemoTag(product.name)}{compact && merchant?.verificationStatus === "verified" && <BadgeCheck size={14} className="inline-block ms-1 -mt-0.5 text-pine" aria-label={t.verifiedSeller} />}</p>
         {compact ? (
           <div className="mt-1"><Stars avg={avg} count={product.ratingCount} /></div>
         ) : (

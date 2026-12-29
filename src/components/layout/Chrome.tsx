@@ -278,7 +278,7 @@ export function Footer() {
           <li><Link className="hover:text-gold" href="/legal/reclamations-support">{t.complaintsShort}</Link></li>
           <li><Link className="hover:text-gold" href="/legal/mentions-legales">{t.legalNoticesShort}</Link></li>
         </ul></div>
-        <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma (démo)</li><li>+212 6 00 00 00 00 (démo)</li><li>{t.footerNote}</li></ul></div>
+        <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma</li><li>+212 6 00 00 00 00</li><li>{t.footerNote}</li></ul></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {t.counterfeitNotice}</div>
       </div>

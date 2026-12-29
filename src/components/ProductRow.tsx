@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ShoppingBag, Star, BadgeCheck, Truck } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, productStock } from "@/lib/logic";
+import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
 import type { Product, Merchant } from "@/lib/types";
 
@@ -39,10 +40,9 @@ export function ProductRow({
   const colorDots = [...new Map((product.variants || []).filter((v) => v.colorHex).map((v) => [v.colorName?.toLowerCase() || v.colorHex, v.colorHex as string])).values()];
   const sizes = [...new Set((product.variants || []).filter((v) => v.size && v.active !== false).map((v) => v.size as string))].slice(0, 4);
   const freeDelivery = !!freeDeliveryFromCents && product.priceCents >= freeDeliveryFromCents;
-  /** demo catalogue names carry a "(démo)" suffix — never shown to buyers */
-  const cleanName = (v: string) => String(v).replace(/\s*\((?:d[ée]mo|demo)\)\s*$/i, "").trim();
-  const name = cleanName(product.name);
-  const description = cleanName(product.shortDescription || product.description || "");
+  const name = stripDemoTag(product.name);
+  const sellerName = cleanBrandName(merchant?.name);
+  const description = usableDescription(product.shortDescription) || usableDescription(product.description);
   const href = "/product/" + (product.slug || product.id);
 
   const add = async (e: React.MouseEvent) => {
@@ -78,7 +78,7 @@ export function ProductRow({
       <div className="min-w-0 flex-1 flex flex-col">
         {merchant && (
           <Link href={"/store/" + merchant.slug} className="text-[10.5px] font-semibold text-ink hover:underline truncate">
-            {t.soldBy} {merchant.name}
+            {t.soldBy} {sellerName}
             {merchant.verificationStatus === "verified" && <BadgeCheck size={12} className="inline-block ms-1 -mt-0.5" aria-label={t.verifiedSeller} />}
           </Link>
         )}

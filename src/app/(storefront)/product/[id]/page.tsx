@@ -8,6 +8,7 @@ import { ProductCard, Stars } from "@/components/ui";
 import { Reveal } from "@/components/ui/anim";
 import { madShort, productStock, deliveryMethodLabels, attributeLabel } from "@/lib/logic";
 import { loadDB } from "@/lib/db";
+import { cleanBrandName, usableDescription, stripDemoTag } from "@/lib/displayText";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
 
@@ -18,19 +19,21 @@ const canonicalOf = (p: { slug?: string; id: string }) => "/product/" + (p.slug 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const p = await getProductById(params.id).catch(() => null);
   if (!p) return { title: "Produit | Catch Tanger" };
-  const desc = (p.metaDescription || (p.shortDescription || p.description || p.name)).slice(0, 160);
+  // never leak demo wording into <title>, meta description or share cards
+  const name = stripDemoTag(p.name);
+  const desc = (usableDescription(p.metaDescription) || usableDescription(p.shortDescription) || usableDescription(p.description) || name).slice(0, 160);
   const img = p.gallery?.[0]?.url || p.images[0];
   const kw = [p.brand, ...(p.keywords || []), ...(p.tags || [])].filter(Boolean).join(", ");
   return {
-    title: p.seoTitle || `${p.name} — ${madShort(p.priceCents)} | Catch Tanger`,
+    title: p.seoTitle || `${name} — ${madShort(p.priceCents)} | Catch Tanger`,
     description: desc,
     keywords: kw || undefined,
     alternates: { canonical: canonicalOf(p) },
     openGraph: {
-      title: p.seoTitle || p.name,
+      title: stripDemoTag(p.seoTitle) || name,
       description: desc,
       type: "website",
-      images: img ? [{ url: img, alt: p.gallery?.[0]?.alt || p.name }] : undefined,
+      images: img ? [{ url: img, alt: stripDemoTag(p.gallery?.[0]?.alt) || name }] : undefined,
     },
   };
 }
@@ -75,14 +78,14 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       priceCurrency: "MAD",
       price: (p.priceCents / 100).toFixed(2),
       availability: productStock(p) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      ...(m ? { seller: { "@type": "Organization", name: m.name } } : {}),
+      ...(m ? { seller: { "@type": "Organization", name: cleanBrandName(m.name) } } : {}),
     },
   };
   const specs: [string, string][] = [
     ...(p.brand ? [[lang === "ar" ? "العلامة" : lang === "en" ? "Brand" : "Marque", p.brand] as [string, string]] : []),
     ...(cat ? [[lang === "ar" ? "الفئة" : lang === "en" ? "Category" : "Catégorie", cat.name[lang]] as [string, string]] : []),
     ...(p.sku ? [[t.skuLabel, p.sku] as [string, string]] : []),
-    ...Object.entries(p.attributes || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => [attributeLabel(k, lang), String(v)] as [string, string]),
+    ...Object.entries(p.attributes || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => [attributeLabel(k, lang), stripDemoTag(String(v))] as [string, string]).filter(([, v]) => v),
   ];
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6">
@@ -105,8 +108,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
           <span className="chip bg-sand font-bold">{p.brand}</span>
           {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{p.name}</h1>
-        {p.shortDescription && <p className="mt-2 text-stone-600 leading-relaxed">{p.shortDescription}</p>}
+        <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{stripDemoTag(p.name)}</h1>
+        {usableDescription(p.shortDescription) && <p className="mt-2 text-stone-600 leading-relaxed">{usableDescription(p.shortDescription)}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Stars avg={avg} count={p.ratingCount} />
           <a href="#reviews" className="text-xs text-stone-400 hover:text-pine font-semibold">{p.ratingCount > 0 ? `${p.ratingCount} ${t.ratingsFromOrders}` : t.noReviewsYet}</a>
@@ -120,7 +123,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             <p className="text-[12px] font-black uppercase tracking-widest text-ink/70 flex items-center gap-1.5"><StoreIcon size={15} /> {t.soldBy}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <Link href={"/store/" + m.slug} className="font-display font-black text-xl sm:text-2xl leading-tight text-ink hover:underline">{m.name}</Link>
+                <Link href={"/store/" + m.slug} className="font-display font-black text-xl sm:text-2xl leading-tight text-ink hover:underline">{cleanBrandName(m.name)}</Link>
                 <p className="text-sm font-semibold text-ink/80 mt-1 flex items-center gap-1"><MapPin size={14} /> {m.city} · {m.district}</p>
               </div>
               <Link href={"/store/" + m.slug} className="rounded-full bg-ink text-white px-4 py-2.5 text-sm font-bold hover:bg-ink/90 min-h-[44px] inline-flex items-center">{t.visitStore}</Link>
@@ -143,7 +146,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="rounded-3xl bg-white border border-line p-5">
           <h2 className="font-display text-xl font-black">{t.productDesc}</h2>
           {p.shortDescription && <p className="mt-2 text-sm font-semibold text-stone-800">{p.shortDescription}</p>}
-          <p className="mt-2 text-sm leading-relaxed text-stone-700 whitespace-pre-wrap">{p.description}</p>
+          {usableDescription(p.description) && <p className="mt-2 text-sm leading-relaxed text-stone-700 whitespace-pre-wrap">{usableDescription(p.description)}</p>}
           {specs.length > 0 && (
             <>
               <h3 className="mt-5 font-bold">{t.specs}</h3>
