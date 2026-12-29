@@ -15,6 +15,7 @@ import { loadDB } from "@/lib/db";
 import { cleanBrandName, usableDescription, stripDemoTag, productName, productText } from "@/lib/displayText";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BundleAddButton } from "@/components/BundleAddButton";
+import { SellerMenu } from "@/components/SellerMenu";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
 
@@ -161,8 +162,9 @@ export default function ProductPage({ params }: { params: { id: string } }) {
               <StoreIcon size={12} className="text-ink/70" />
               <span className="text-[10px] font-black uppercase tracking-wide text-ink/70">{t.soldBy}</span>
               {m.verificationStatus === "verified" && (
-                <BadgeCheck size={13} className="ms-auto text-pine" aria-label={t.verifiedSeller} />
+                <BadgeCheck size={13} className="text-pine" aria-label={t.verifiedSeller} />
               )}
+              <SellerMenu storeSlug={m.slug} storeName={storeName} merchantId={m.id} />
             </div>
 
             <div className="p-3">
@@ -182,9 +184,6 @@ export default function ProductPage({ params }: { params: { id: string } }) {
               {/* actions: one primary, one quiet */}
               <div className="mt-2.5 flex items-center gap-2">
                 <Link href={"/store/" + m.slug} className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white hover:bg-pine transition min-h-[30px] inline-flex items-center">{t.visitStore}</Link>
-                <span className="text-[10.5px] font-semibold text-ink/60 hover:text-ink">
-                  <ReportButton targetType="merchant" targetId={m.id} label={t.report} />
-                </span>
               </div>
 
               {/* payment, separated by a rule so it reads as a fact not a button */}
