@@ -24,17 +24,17 @@ export function CategoryWall({ groups, fallback }: { groups: GalleryGroup[]; fal
             <ArrowRight size={15} aria-hidden className="mt-1 shrink-0 text-pine rtl:rotate-180" />
           </Link>
 
-          <div className="mt-3 grid grid-cols-2 gap-x-2.5 gap-y-3">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-y-3">
             {g.tiles.map((t) => (
               <Link key={t.href + t.img} href={t.href} className="block min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-pine">
                 <span
-                  className="relative block aspect-square rounded-xl overflow-hidden border border-line/60"
+                  className="relative block aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden border border-line/60"
                   style={{ backgroundColor: t.bg }}
                 >
                   <SafeImg src={t.img} fallback={fallback} className="" />
                 </span>
-                <span className="mt-1 block truncate text-[10.5px] font-normal uppercase tracking-wider text-stone-400">{t.kicker}</span>
-                <span className="block text-[13px] font-bold leading-snug text-ink line-clamp-2">{t.title}</span>
+                <span className="mt-1 block truncate text-[11px] font-normal uppercase tracking-wider text-stone-400">{t.kicker}</span>
+                <span className="block text-[15px] sm:text-[13px] font-bold leading-snug text-ink line-clamp-2">{t.title}</span>
               </Link>
             ))}
           </div>
