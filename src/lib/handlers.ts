@@ -557,12 +557,40 @@ async function handleInner(action: string, body: any, ctx: Ctx) {
         return ok({ delivery: del });
       });
     }
+    case "store:handleAvailable": {
+      // Public read: "is @handle free?" — powers the live check in the store editor.
+      const wanted = String(body.handle || "").toLowerCase().trim();
+      if (!wanted) return ok({ available: false, reason: "empty" });
+      const { isValidHandle, RESERVED_HANDLES } = await import("./storeUrl");
+      if (!isValidHandle(wanted)) return ok({ available: false, reason: RESERVED_HANDLES.has(wanted) ? "reserved" : "format" });
+      const taken = db.merchants.some((m) => (m.handle || "").toLowerCase() === wanted && m.id !== body.merchantId)
+        || db.merchants.some((m) => (m.handleHistory || []).some((h) => h.handle.toLowerCase() === wanted && new Date(h.until) > new Date()));
+      return ok({ available: !taken, reason: taken ? "taken" : "" });
+    }
     case "merchant:updateStore": {
       const g = gateMerchant(db, u, "store.edit"); if (g.error) return g.error; const m = g.merchant;
       if (Array.isArray(body.deliveryMethods) && body.deliveryMethods.some((x: string) => !["pickup", "merchant_delivery", "courier", "third_party"].includes(x))) return err("Méthode de remise invalide.");
+      // Public handle: normalised, not reserved, unique, and the old one is kept as an
+      // alias for 12 months so QR codes and shared links never break.
+      const rawHandle = body.handle === undefined ? null : String(body.handle || "").toLowerCase().trim();
+      const { isValidHandle, citySlug } = await import("./storeUrl");
+      if (rawHandle !== null && rawHandle !== (m.handle || "")) {
+        if (!isValidHandle(rawHandle)) return err("Identifiant invalide : 3 à 30 caractères, minuscules, chiffres et tirets uniquement, et pas un mot réservé.");
+        const clash = db.merchants.some((x) => x.id !== m.id && ((x.handle || "").toLowerCase() === rawHandle
+          || (x.handleHistory || []).some((h) => h.handle.toLowerCase() === rawHandle && new Date(h.until) > new Date())));
+        if (clash) return err("Cet identifiant est déjà pris.", 409);
+      }
       return mutate((d) => {
         const mm = d.merchants.find((x) => x.id === m.id)!;
         const prev = mm.name;
+        if (rawHandle !== null && rawHandle !== (mm.handle || "")) {
+          if (mm.handle) {
+            const until = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString();
+            mm.handleHistory = [...(mm.handleHistory || []).filter((h) => h.handle !== mm.handle), { handle: mm.handle, until }];
+          }
+          mm.handle = rawHandle;
+        }
+        if (body.city) mm.citySlug = citySlug(body.city);
         Object.assign(mm, { name: body.name || mm.name, description: body.description ?? mm.description, logo: body.logo ?? mm.logo, cover: body.cover ?? mm.cover, phone: body.phone || mm.phone, openingHours: body.openingHours ?? mm.openingHours, returnPolicy: body.returnPolicy ?? mm.returnPolicy, deliveryMethods: body.deliveryMethods?.length ? body.deliveryMethods : mm.deliveryMethods, district: body.district || mm.district, city: body.city || mm.city, category: body.category ?? mm.category, address: body.address || mm.address });
         audit(d, u!, "store.update", mm.name, prev, mm.name);
         return ok({ merchant: mm });

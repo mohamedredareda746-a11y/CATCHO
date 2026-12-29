@@ -15,6 +15,10 @@ export const slugify = (value?: string | null): string =>
 
 export const citySlug = (city?: string | null): string => slugify(city) || "tanger";
 
+/** The city of a store, preferring the stored slug over free-text. */
+export const storeCitySlug = (m: { citySlug?: string; city?: string }): string =>
+  slugify(m.citySlug) || citySlug(m.city);
+
 /** The shop's username: explicit handle → legacy slug → derived from the name. */
 export const storeHandle = (m: { handle?: string; slug?: string; name?: string }): string =>
   slugify(m.handle) || slugify(m.slug) || slugify(m.name);
@@ -27,8 +31,19 @@ export interface StoreUrlLike {
 }
 
 /** Canonical public URL of a store. */
-export const storeHref = (m: StoreUrlLike): string =>
-  `/${citySlug(m.city)}/shops/${storeHandle(m)}`;
+export const storeHref = (m: StoreUrlLike & { citySlug?: string }): string =>
+  `/${storeCitySlug(m)}/shops/${storeHandle(m)}`;
+
+/** Live (non-expired) alias for a handle, if the shop renamed itself. */
+export const activeAlias = (
+  m: { handle?: string; handleHistory?: { handle: string; until: string }[] },
+  requested: string,
+  now: Date = new Date()
+): boolean => {
+  const wanted = slugify(requested);
+  if (!wanted || wanted === storeHandle(m)) return false;
+  return (m.handleHistory || []).some((h) => slugify(h.handle) === wanted && new Date(h.until) > now);
+};
 
 /** City landing page: `/{city}/shops` */
 export const cityShopsHref = (city?: string | null): string => `/${citySlug(city)}/shops`;

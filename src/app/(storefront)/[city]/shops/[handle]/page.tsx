@@ -5,7 +5,7 @@ import { PingStoreView } from "@/components/ShareStore";
 import { StoreView } from "@/components/StoreView";
 import { catalog } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
-import { citySlug, storeHref, storeHandle } from "@/lib/storeUrl";
+import { activeAlias, storeCitySlug, storeHref } from "@/lib/storeUrl";
 
 /**
  * Canonical store URL: `/{city}/shops/{handle}`.
@@ -18,9 +18,11 @@ export const dynamic = "force-dynamic";
 function findStore(handle: string) {
   const { db, products } = catalog();
   const wanted = handle.toLowerCase();
-  const m = db.merchants.find((x) => (x.handle || x.slug || "").toLowerCase() === wanted);
-  if (!m || m.status !== "active") return null;
-  return { m, products: products.filter((p) => p.merchantId === m.id) };
+  const direct = db.merchants.find((x) => (x.handle || x.slug || "").toLowerCase() === wanted && x.status === "active");
+  // A renamed shop keeps answering on its old handle for 12 months.
+  const m = direct || db.merchants.find((x) => x.status === "active" && activeAlias(x, wanted));
+  if (!m) return null;
+  return { m, products: products.filter((p) => p.merchantId === m.id), aliased: !direct };
 }
 
 export function generateMetadata({ params }: { params: { city: string; handle: string } }): Metadata {
@@ -46,8 +48,9 @@ export default function StoreByCityPage({ params, searchParams }: { params: { ci
   const found = findStore(params.handle);
   if (!found) notFound();
   const { m, products } = found;
-  // `/tanger/shops/x` is canonical; any other city slug sends the visitor there.
-  if (params.city !== citySlug(m.city)) permanentRedirect(storeHref(m));
+  // `/ville/shops/handle` is canonical: a wrong city or an old handle sends the
+  // visitor to the live URL instead of a 404.
+  if (found.aliased || params.city !== storeCitySlug(m)) permanentRedirect(storeHref(m));
   const { lang } = catalog();
   const t = DICTS[lang];
   return (
