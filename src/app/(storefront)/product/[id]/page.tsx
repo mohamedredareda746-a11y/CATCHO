@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShieldCheck, Store as StoreIcon, Banknote, MapPin } from "lucide-react";
+import { ShieldCheck, Store as StoreIcon, Banknote, MapPin, BadgeCheck } from "lucide-react";
 import { catalog, catName, reviewsFor, ratingOf } from "@/lib/server";
 import { DICTS, isLang } from "@/lib/i18n";
 import { cookies } from "next/headers";
@@ -151,22 +151,50 @@ export default function ProductPage({ params }: { params: { id: string } }) {
       </ProductSection>
       </section>
 
-      {m && (
-        <div className="mt-6 max-w-sm rounded-2xl bg-sun border border-[#E8C40C] shadow-soft p-3 sm:p-3.5 text-ink">
-            <p className="text-[10px] font-black uppercase tracking-wide text-ink/70 flex items-center gap-1"><StoreIcon size={12} /> {t.soldBy}</p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Link href={"/store/" + m.slug} className="font-bold text-[13px] sm:text-sm leading-tight text-ink hover:underline">{cleanBrandName(m.name)}</Link>
-                <p className="text-[10.5px] font-semibold text-ink/75 mt-0.5 flex items-center gap-1"><MapPin size={11} /> {m.city} · {m.district}</p>
+      {m && (() => {
+        const storeName = cleanBrandName(m.name);
+        const initials = storeName.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+        return (
+          <section aria-label={t.soldBy} className="mt-6 max-w-sm rounded-2xl bg-sun border border-[#E8C40C] shadow-soft text-ink overflow-hidden">
+            {/* header strip: who sells, and the verified tick */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-ink/[0.06] border-b border-ink/10">
+              <StoreIcon size={12} className="text-ink/70" />
+              <span className="text-[10px] font-black uppercase tracking-wide text-ink/70">{t.soldBy}</span>
+              {m.verificationStatus === "verified" && (
+                <BadgeCheck size={13} className="ms-auto text-pine" aria-label={t.verifiedSeller} />
+              )}
+            </div>
+
+            <div className="p-3">
+              {/* store identity: monogram + name + where it is */}
+              <div className="flex items-center gap-2.5">
+                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white border border-ink/10 font-display text-[13px] font-black text-pine">
+                  {initials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link href={"/store/" + m.slug} className="block truncate font-bold text-[13.5px] leading-tight text-ink hover:underline">{storeName}</Link>
+                  <p className="mt-0.5 flex items-center gap-1 text-[10.5px] font-semibold text-ink/70">
+                    <MapPin size={11} className="text-pine shrink-0" /> {m.city} · {m.district}
+                  </p>
+                </div>
               </div>
-              <Link href={"/store/" + m.slug} className="rounded-full bg-ink text-white px-2.5 py-1 text-[10.5px] font-bold hover:bg-ink/90 min-h-[28px] inline-flex items-center">{t.visitStore}</Link>
+
+              {/* actions: one primary, one quiet */}
+              <div className="mt-2.5 flex items-center gap-2">
+                <Link href={"/store/" + m.slug} className="rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white hover:bg-pine transition min-h-[30px] inline-flex items-center">{t.visitStore}</Link>
+                <span className="text-[10.5px] font-semibold text-ink/60 hover:text-ink">
+                  <ReportButton targetType="merchant" targetId={m.id} label={t.report} />
+                </span>
+              </div>
+
+              {/* payment, separated by a rule so it reads as a fact not a button */}
+              <div className="mt-2.5 flex items-center gap-1.5 border-t border-ink/10 pt-2 text-[10.5px] font-bold text-ink/80">
+                <Banknote size={12} className="text-pine shrink-0" /> {t.cod}
+              </div>
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 items-center text-ink/75 text-[10px]">
-              <ReportButton targetType="merchant" targetId={m.id} label={t.report + " " + t.store} />
-              <span className="font-semibold inline-flex items-center gap-1"><Banknote size={11} /> {t.cod}</span>
-            </div>
-        </div>
-      )}
+          </section>
+        );
+      })()}
 
       {/* ---------------------------------------------------------------- DETAILS */}
       <section id="details" className="mt-10 scroll-mt-32">
