@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { DICTS, type Dict, type Lang, isLang } from "@/lib/i18n";
+import { DICTS, type Dict, type Lang } from "@/lib/i18n";
 
 export interface PubUser { id: string; name: string; email: string; phone?: string; city?: string; role: string; adminRole?: string; permissions?: string[]; merchantId?: string; status: string; }
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: Dict; user: PubUser | null; setUser: (u: PubUser | null) => void; cartCount: number; refreshCart: () => Promise<void>; refreshUser: () => Promise<void>; api: (action: string, body?: any, method?: string) => Promise<any>; toast: (msg: string, kind?: "ok" | "err") => void; openCart: () => void; cartNonce: number; }
@@ -11,7 +11,7 @@ export function AppProvider({ children, initialLang }: { children: React.ReactNo
   // SSR passes the catch_lang cookie language so server HTML and the first
   // client render ALWAYS agree (previously localStorage-only init caused
   // mixed FR/EN pages after hydration).
-  const [lang, setLangState] = useState<Lang>(initialLang ?? "fr");
+  const [lang, setLangState] = useState<Lang>(initialLang ?? "ar");
   const [user, setUser] = useState<PubUser | null>(null);
   const [cartCount, setCartCount] = useState(0);
   const [toasts, setToasts] = useState<{ id: number; msg: string; kind: "ok" | "err" }[]>([]);
@@ -44,7 +44,10 @@ export function AppProvider({ children, initialLang }: { children: React.ReactNo
     // legacy fallback when no cookie exists yet — then persist it as cookie.
     const cookieLang = document.cookie.match(/(?:^|;\s*)catch_lang=(fr|en|ar)\b/)?.[1];
     if (!cookieLang) {
-      const saved = isLang(localStorage.getItem("catch_lang"));
+      // No cookie yet: honour a previously stored choice, otherwise keep the
+      // server-rendered language (Arabic by default) untouched.
+      const stored = localStorage.getItem("catch_lang");
+      const saved: Lang = stored === "fr" || stored === "en" || stored === "ar" ? stored : (initialLang ?? "ar");
       setLangState(saved);
       document.cookie = "catch_lang=" + saved + "; path=/; max-age=31536000";
     }

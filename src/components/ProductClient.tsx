@@ -187,7 +187,7 @@ export function ProductSection({ product, children, galleryFoot, freeAboveDh }: 
             <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
             <button aria-label="+" className="px-3 py-1.5 font-black hover:text-pine" onClick={() => setQty(Math.min(Math.max(1, stock), qty + 1))}>+</button>
           </div>
-          <span className="text-[11px] text-stone-400">SKU {variant?.sku || product.sku}</span>
+          <span className="text-[11px] text-stone-400">{t.skuLabel} <span dir="ltr">{variant?.sku || product.sku}</span></span>
         </div>
         <p className="mt-3 flex flex-wrap items-baseline gap-2">
           <span className="text-3xl font-black text-pine">{madShort(price)}</span>
@@ -246,13 +246,13 @@ export function ReportButton({ targetType, targetId, label }: { targetType: stri
   const [reason, setReason] = useState("Produit suspect / contrefait possible");
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  if (done) return <p className="text-xs text-pine font-bold">✓ Signalement envoyé</p>;
+  if (done) return <p className="text-xs text-pine font-bold">✓ {t.reportSent}</p>;
   return (
     <div>
       <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-600"><Flag size={13} /> {label}</button>
       {open && <div className="mt-2 rounded-2xl bg-white border border-line shadow-card p-3 grid gap-2 max-w-sm animate-fade-up">
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} aria-label="Motif du signalement">
-          <option>Produit suspect / contrefait possible</option><option>Marchand suspect</option><option>Description trompeuse</option><option>Avis inapproprié</option><option>Autre</option>
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} aria-label={t.reportReason}>
+          <option>{t.reportProductSuspicious}</option><option>{t.reportMerchantSuspicious}</option><option>{t.reportMisleading}</option><option>{t.reportInappropriate}</option><option>{t.reportOther}</option>
         </select>
         <button className="btn-danger w-full" onClick={async () => { try { await api("report", { targetType, targetId, reason }); setDone(true); } catch (e: any) { setError(e.message); } }}>{t.report}</button>
         {error && <p className="text-xs text-red-600">{error}</p>}

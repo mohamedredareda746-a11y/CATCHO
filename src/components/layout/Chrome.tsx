@@ -7,6 +7,7 @@ import { madShort, variantLabel } from "@/lib/logic";
 import { SkeletonCard } from "@/components/ui/anim";
 import { useApp } from "@/components/AppProvider";
 import { LANGS, type Lang } from "@/lib/i18n";
+import { BrandMark } from "@/components/BrandMark";
 
 export function Header() {
   const { t, lang, setLang, user, api, setUser, cartCount, refreshCart, cartNonce } = useApp();
@@ -50,9 +51,12 @@ export function Header() {
     <>
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex items-center gap-3">
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <span className="grid place-items-center w-10 h-10 rounded-2xl bg-pine text-white font-display font-black text-xl">C<span className="text-gold -ms-1">.</span></span>
-          <span className="leading-none"><span className="font-display font-black text-2xl tracking-tight">Catch</span><span className="block text-[10px] tracking-[0.18em] text-stone-500 uppercase">Tanger · Maroc</span></span>
+        <Link href="/" aria-label={"Catch — " + t.home} className="flex items-center gap-2.5 shrink-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-pine">
+          <BrandMark size={40} className="shrink-0 shadow-soft" />
+          <span className="flex flex-col justify-center leading-none">
+            <span className="font-display font-black text-[22px] leading-none tracking-tight text-ink">Catch<span className="text-gold">.</span></span>
+            <span className="mt-1 block text-[10px] font-semibold leading-none text-stone-500">{t.brandTagline}</span>
+          </span>
         </Link>
         <form className="flex-1 hidden sm:flex" onSubmit={(e) => { e.preventDefault(); router.push("/shop?q=" + encodeURIComponent(q)); }}>
           <div className="relative flex-1">
@@ -82,7 +86,7 @@ export function Header() {
                 <p className="px-3 py-1.5 text-xs text-stone-500">{user.email}{user.role === "admin" ? " · " + (user.adminRole || "Admin") : ""}</p>
                 <Link href="/orders" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-lg hover:bg-sand font-semibold">{t.orders}</Link>
                 <Link href="/account" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-lg hover:bg-sand font-semibold">{t.dashboard}</Link>
-                {user.role === "courier" && <Link href="/courier" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><Bike size={15} />Mes livraisons</Link>}
+                {user.role === "courier" && <Link href="/courier" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><Bike size={15} />{t.courierDash}</Link>}
                 {user.role === "merchant" && <Link href="/merchant" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><LayoutDashboard size={15} />{t.merchantDash}</Link>}
                 {user.role === "admin" && <Link href="/admin" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg hover:bg-sand font-semibold flex gap-2 items-center"><ShieldCheck size={15} />{t.adminDash}</Link>}
                 <div className="md:hidden border-t border-line mt-1 pt-1">{LANGS.map((l) => <button key={l.code} onClick={() => setLang(l.code as Lang)} className="block w-full text-start px-3 py-2 rounded-lg hover:bg-sand font-semibold">{l.label}</button>)}</div>
@@ -221,6 +225,7 @@ export function Footer() {
   useEffect(() => { api("site:footer", {}, "GET").then(setFoot).catch(() => {}); }, []); // eslint-disable-line
   const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const catL = (n: any) => n?.[lang] || n?.fr || "";
+  // (category names are stored as {fr,en,ar}; the picker above keeps AR when present)
   return (
     <footer className="mt-16 text-white">
       <button onClick={toTop} className="w-full bg-pine2 hover:bg-pine transition text-white py-3.5 text-sm font-extrabold inline-flex items-center justify-center gap-1.5">
@@ -228,7 +233,15 @@ export function Footer() {
       </button>
       <div className="bg-ink">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-6">
-        <div><p className="font-display text-2xl font-black">Catch<span className="text-gold">.</span></p><p className="mt-2 text-sm text-white/70">{t.tagline}</p><p className="mt-1 text-sm text-white/70 italic">{t.mission}</p><p className="mt-3 text-xs text-gold font-bold flex items-center gap-1"><Store size={13} /> Tanger · Africa/Casablanca · MAD</p></div>
+        <div>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <p className="font-display text-2xl font-black leading-none">Catch<span className="text-gold">.</span></p>
+          </div>
+          <p className="mt-3 text-sm text-white/70">{t.tagline}</p>
+          <p className="mt-1 text-sm text-white/70 italic">{t.mission}</p>
+          <p className="mt-3 text-xs text-gold font-bold flex items-center gap-1"><Store size={13} /> {t.footerMeta}</p>
+        </div>
         <div><b>{t.departments}</b><ul className="mt-3 space-y-2 text-sm text-white/70">
           <li><Link className="hover:text-gold" href="/shop">{t.allDepartments}</Link></li>
           {(foot?.categories || []).slice(0, 6).map((c: any) => (
@@ -259,7 +272,7 @@ export function Footer() {
         </ul></div>
         <div><b>{t.support}</b><ul className="mt-3 space-y-2 text-sm text-white/70"><li><Link href="/sell#policies">{t.policies}</Link></li><li>support@catch.ma (démo)</li><li>+212 6 00 00 00 00 (démo)</li><li>{t.footerNote}</li></ul></div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {lang === "ar" ? "منتجات مقلدة ممنوعة" : "Produits contrefaits interdits / Counterfeit products prohibited"}</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 Catch — {t.legal} · {t.about} · {t.counterfeitNotice}</div>
       </div>
     </footer>
   );

@@ -148,8 +148,8 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-city">{t.location}</label><select id="f-city" name="city" defaultValue={searchParams.city || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.allCities.map((c) => <option key={c}>{c}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-district">{t.district}</label><select id="f-district" name="district" defaultValue={searchParams.district || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.districts.map((d) => <option key={d}>{d}</option>)}</select></div>
       <div className="grid grid-cols-2 gap-2">
-        <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-min">Min (MAD)</label><input id="f-min" name="min" type="number" min="0" defaultValue={searchParams.min || ""} className={inputCls + " mt-1"} /></div>
-        <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-max">Max (MAD)</label><input id="f-max" name="max" type="number" min="0" defaultValue={searchParams.max || ""} placeholder={madShort(100000)} className={inputCls + " mt-1"} /></div>
+        <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-min">{t.minPrice}</label><input id="f-min" name="min" type="number" min="0" defaultValue={searchParams.min || ""} className={inputCls + " mt-1"} /></div>
+        <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-max">{t.maxPrice}</label><input id="f-max" name="max" type="number" min="0" defaultValue={searchParams.max || ""} placeholder={madShort(100000)} className={inputCls + " mt-1"} /></div>
       </div>
       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="avail" value="1" defaultChecked={query.onlyAvailable} className="w-4 h-4 accent-[#0E5A46]" /> {t.onlyAvailable}</label>
       <button className="w-full rounded-full bg-pine text-white py-2.5 font-bold min-h-[44px]">{t.apply}</button>

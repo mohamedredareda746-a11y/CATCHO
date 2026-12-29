@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck, Truck, RotateCcw, Store as StoreIcon, Banknote, MapPin } from "lucide-react";
-import { catalog, reviewsFor, ratingOf } from "@/lib/server";
+import { catalog, catName, reviewsFor, ratingOf } from "@/lib/server";
 import { DICTS } from "@/lib/i18n";
 import { ProductSection, ProductReviews, WriteReview, QandA, ReportButton } from "@/components/ProductClient";
 import { ProductCard, VerifiedBadge, Stars } from "@/components/ui";
 import { Reveal } from "@/components/ui/anim";
-import { sellerTypeLabel, madShort, productStock } from "@/lib/logic";
+import { sellerTypeLabel, madShort, productStock, deliveryMethodLabels, attributeLabel } from "@/lib/logic";
 import { loadDB } from "@/lib/db";
 import { getProductById } from "@/lib/catalogQuery";
 import type { Metadata } from "next";
@@ -81,23 +81,23 @@ export default function ProductPage({ params }: { params: { id: string } }) {
   const specs: [string, string][] = [
     ...(p.brand ? [[lang === "ar" ? "العلامة" : lang === "en" ? "Brand" : "Marque", p.brand] as [string, string]] : []),
     ...(cat ? [[lang === "ar" ? "الفئة" : lang === "en" ? "Category" : "Catégorie", cat.name[lang]] as [string, string]] : []),
-    ...(p.sku ? [["SKU", p.sku] as [string, string]] : []),
-    ...Object.entries(p.attributes || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => [k, String(v)] as [string, string]),
+    ...(p.sku ? [[t.skuLabel, p.sku] as [string, string]] : []),
+    ...Object.entries(p.attributes || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => [attributeLabel(k, lang), String(v)] as [string, string]),
   ];
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav aria-label="Breadcrumb" className="text-xs text-stone-500 flex gap-1 flex-wrap items-center">
         <Link href="/shop" className="hover:text-pine font-semibold">{t.shop}</Link> ›{" "}
-        {parent && <><Link href={"/shop?category=" + parent.id} className="hover:text-pine font-semibold">{parent.name[lang]}</Link> ›{" "}</>}
-        {cat && <><Link href={"/shop?category=" + cat.id} className="hover:text-pine font-semibold">{cat.name[lang]}</Link> ›{" "}</>}
+        {parent && <><Link href={"/shop?category=" + parent.id} className="hover:text-pine font-semibold">{catName(parent.name, lang)}</Link> ›{" "}</>}
+        {cat && <><Link href={"/shop?category=" + cat.id} className="hover:text-pine font-semibold">{catName(cat.name, lang)}</Link> ›{" "}</>}
         <span className="text-ink font-semibold line-clamp-1">{p.name}</span>
       </nav>
 
       <ProductSection product={p} freeAboveDh={settings.freeDeliveryAboveCents ? Math.round(settings.freeDeliveryAboveCents / 100) : undefined}
         galleryFoot={(
           <div className="mt-4 grid sm:grid-cols-3 gap-3 text-xs">
-            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><Truck className="text-pine shrink-0" size={18} /><span>{t.delivery} · {m?.deliveryMethods.join(" · ")}</span></div>
+            <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><Truck className="text-pine shrink-0" size={18} /><span>{t.delivery} · {deliveryMethodLabels(m?.deliveryMethods || [], lang)}</span></div>
             <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><RotateCcw className="text-pine shrink-0" size={18} /><span>{m?.returnPolicy}</span></div>
             <div className="rounded-2xl bg-white border border-line p-3 flex gap-2 items-start"><ShieldCheck className="text-pine shrink-0" size={18} /><span>{t.verifiedSeller} — {t.report}</span></div>
           </div>
@@ -105,7 +105,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
           <span className="chip bg-sand font-bold">{p.brand}</span>
           <span>{sellerTypeLabel(m?.type || "", lang)}</span>
-          {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{cat.name[lang]}</Link>}
+          {cat && <Link href={"/shop?category=" + cat.id} className="chip bg-pine/10 text-pine hover:bg-pine/20 transition">{catName(cat.name, lang)}</Link>}
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-black mt-2 leading-tight">{p.name}</h1>
         {p.shortDescription && <p className="mt-2 text-stone-600 leading-relaxed">{p.shortDescription}</p>}

@@ -1,6 +1,6 @@
 export type Lang = "fr" | "en" | "ar";
 export const LANGS: { code: Lang; label: string }[] = [
-  { code: "fr", label: "Français" }, { code: "en", label: "English" }, { code: "ar", label: "العربية" },
+  { code: "ar", label: "العربية" }, { code: "fr", label: "Français" }, { code: "en", label: "English" },
 ];
 const fr = {
   tagline: "Un marché. Plusieurs vendeurs. Une seule expérience d'achat.",
@@ -66,6 +66,25 @@ const fr = {
   sponsored: "Sponsorisé", mainPromo: "Campagnes", featured: "À la une",
   storeVerifiedBadge: "Vérifié", allStores: "Toutes les boutiques", inCity: "à Tanger",
   logout2: "Se déconnecter",
+
+  // ---- brand, logo, footer ----
+  brandTagline: "Tanger · Maroc", footerMeta: "Tanger · Africa/Casablanca · MAD",
+  counterfeitNotice: "Produits contrefaits interdits",
+  // ---- shop filters / product ----
+  minPrice: "Prix min (MAD)", maxPrice: "Prix max (MAD)",
+  skuLabel: "Référence (SKU)", specMaterial: "Matière", specHandmade: "Fait main",
+  pickupLabel: "Retrait en boutique", courierLabel: "Livraison coursier", merchantDeliveryLabel: "Livraison par la boutique",
+  reportSent: "Signalement envoyé", reportInappropriate: "Avis inapproprié", reportReason: "Motif du signalement",
+  reportProductSuspicious: "Produit suspect / contrefait possible", reportMerchantSuspicious: "Marchand suspect", reportMisleading: "Description trompeuse", reportOther: "Autre",
+  // ---- auth ----
+  loginSubtitle: "Catch · Tanger", demoAccountsHint: "Comptes de démonstration (pré-lancement) — connexion en un clic",
+  demoCustomer: "Compte client", demoMerchant: "Compte marchand", demoAdmin: "Compte administrateur",
+  // ---- orders ----
+  pickupCode: "Code de retrait boutique", cancelRequest: "Annuler la demande", returnItem: "Retourner un article de cette boutique",
+  // ---- checkout ----
+  phoneHint: "Numéro marocain requis (06/07…) — sert à la livraison et au suivi.",
+  codHint: "Payez en espèces à la livraison (ou au retrait). Un code OTP confirme la remise.",
+  deliveryCalcHint: "calculée par boutique/ville à la confirmation",
 };
 export type Dict = typeof fr;
 const en: Dict = {
@@ -132,6 +151,25 @@ const en: Dict = {
   sponsored: "Sponsored", mainPromo: "Campaigns", featured: "Featured",
   storeVerifiedBadge: "Verified", allStores: "All stores", inCity: "in Tangier",
   logout2: "Log out",
+
+  // ---- brand, logo, footer ----
+  brandTagline: "Tangier · Morocco", footerMeta: "Tangier · Africa/Casablanca · MAD",
+  counterfeitNotice: "Counterfeit products prohibited",
+  // ---- shop filters / product ----
+  minPrice: "Min price (MAD)", maxPrice: "Max price (MAD)",
+  skuLabel: "Reference (SKU)", specMaterial: "Material", specHandmade: "Handmade",
+  pickupLabel: "Store pickup", courierLabel: "Courier delivery", merchantDeliveryLabel: "Store delivery",
+  reportSent: "Report sent", reportInappropriate: "Inappropriate review", reportReason: "Reason for reporting",
+  reportProductSuspicious: "Suspicious / possible counterfeit product", reportMerchantSuspicious: "Suspicious merchant", reportMisleading: "Misleading description", reportOther: "Other",
+  // ---- auth ----
+  loginSubtitle: "Catch · Tangier", demoAccountsHint: "Demo accounts (pre-launch) — one-click sign in",
+  demoCustomer: "Customer account", demoMerchant: "Merchant account", demoAdmin: "Admin account",
+  // ---- orders ----
+  pickupCode: "Store pickup code", cancelRequest: "Cancel request", returnItem: "Return an item from this store",
+  // ---- checkout ----
+  phoneHint: "Moroccan number required (06/07…) — used for delivery and tracking.",
+  codHint: "Pay cash on delivery (or pickup). An OTP code confirms the hand-over.",
+  deliveryCalcHint: "calculated per store/city at confirmation",
 };
 const ar: Dict = {
   tagline: "سوق واحد. بائعون متعددون. تجربة تسوق واحدة.",
@@ -197,6 +235,25 @@ const ar: Dict = {
   sponsored: "مموّل", mainPromo: "الحملات", featured: "مميز",
   storeVerifiedBadge: "موثّق", allStores: "كل المتاجر", inCity: "في طنجة",
   logout2: "تسجيل الخروج",
+
+  // ---- العلامة والشعار والتذييل ----
+  brandTagline: "طنجة · المغرب", footerMeta: "طنجة · إفريقيا/الدار البيضاء · درهم",
+  counterfeitNotice: "المنتجات المقلدة ممنوعة",
+  // ---- فلاتر المتجر والمنتج ----
+  minPrice: "أدنى سعر (درهم)", maxPrice: "أعلى سعر (درهم)",
+  skuLabel: "المرجع (SKU)", specMaterial: "المادة", specHandmade: "صناعة يدوية",
+  pickupLabel: "الاستلام من المتجر", courierLabel: "التوصيل بعامل", merchantDeliveryLabel: "التوصيل من المتجر",
+  reportSent: "تم إرسال البلاغ", reportInappropriate: "تقييم غير لائق", reportReason: "سبب الإبلاغ",
+  reportProductSuspicious: "منتج مشبوه / قد يكون مقلدًا", reportMerchantSuspicious: "تاجر مشبوه", reportMisleading: "وصف مضلل", reportOther: "أخرى",
+  // ---- الحساب ----
+  loginSubtitle: "Catch · طنجة", demoAccountsHint: "حسابات تجريبية (قبل الإطلاق) — دخول بنقرة واحدة",
+  demoCustomer: "حساب زبون", demoMerchant: "حساب تاجر", demoAdmin: "حساب مسؤول",
+  // ---- الطلبات ----
+  pickupCode: "رمز الاستلام من المتجر", cancelRequest: "إلغاء الطلب", returnItem: "إرجاع منتج من هذا المتجر",
+  // ---- الدفع ----
+  phoneHint: "رقم مغربي مطلوب (06/07…) — يُستعمل للتوصيل والتتبع.",
+  codHint: "الدفع نقدًا عند التسليم (أو الاستلام). رمز تحقق يؤكد التسليم.",
+  deliveryCalcHint: "تُحسب حسب المتجر والمدينة عند التأكيد",
 };
 export const DICTS: Record<Lang, Dict> = { fr, en, ar };
-export function isLang(v: string | null | undefined): Lang { return v === "en" || v === "ar" ? v : "fr"; }
+export function isLang(v: string | null | undefined): Lang { return v === "fr" || v === "en" ? v : "ar"; }

@@ -294,6 +294,44 @@ export function codOutstandingCents(p: { codCollectedCents?: number; codRemitted
 export function hasPerm(user: { role: string; adminRole?: string; permissions?: string[] } | null | undefined, perm: string): boolean {
   return adminEffectivePerms(user).includes(perm);
 }
+const DELIVERY_LABELS: Record<string, Record<string, string>> = {
+  pickup: { fr: "Retrait en boutique", en: "Store pickup", ar: "الاستلام من المتجر" },
+  courier: { fr: "Livraison coursier", en: "Courier delivery", ar: "التوصيل بعامل" },
+  merchant_delivery: { fr: "Livraison par la boutique", en: "Store delivery", ar: "التوصيل من المتجر" },
+};
+const MERCHANT_CATEGORY_LABELS: Record<string, Record<string, string>> = {
+  "électronique": { fr: "Électronique", en: "Electronics", ar: "إلكترونيات" },
+  "electronique": { fr: "Électronique", en: "Electronics", ar: "إلكترونيات" },
+  "mode": { fr: "Mode", en: "Fashion", ar: "أزياء" },
+  "maison & décoration": { fr: "Maison & décoration", en: "Home & décor", ar: "منزل وديكور" },
+  "cosmétique": { fr: "Cosmétique", en: "Beauty", ar: "مستحضرات تجميل" },
+  "cosmetique": { fr: "Cosmétique", en: "Beauty", ar: "مستحضرات تجميل" },
+  "artisanat": { fr: "Artisanat", en: "Crafts", ar: "صناعة تقليدية" },
+  "terroir & cosmétique": { fr: "Terroir & cosmétique", en: "Local produce & beauty", ar: "منتجات محلية وتجميل" },
+};
+export function merchantCategoryLabel(category: string | undefined, lang: string): string {
+  if (!category) return "";
+  return MERCHANT_CATEGORY_LABELS[category.toLowerCase()]?.[lang] || category;
+}
+
+export function deliveryMethodLabel(method: string, lang: string): string {
+  return DELIVERY_LABELS[method]?.[lang] || method;
+}
+export const deliveryMethodLabels = (methods: string[], lang: string): string =>
+  (methods || []).map((mm) => deliveryMethodLabel(mm, lang)).join(" · ");
+/** Translate the seeded attribute keys (materiau, faitMain, …) into UI labels. */
+export function attributeLabel(key: string, lang: string): string {
+  const m: Record<string, Record<string, string>> = {
+    materiau: { fr: "Matière", en: "Material", ar: "المادة" },
+    faitmain: { fr: "Fait main", en: "Handmade", ar: "صناعة يدوية" },
+    origine: { fr: "Origine", en: "Origin", ar: "المصدر" },
+    taille: { fr: "Taille", en: "Size", ar: "المقاس" },
+    couleur: { fr: "Couleur", en: "Colour", ar: "اللون" },
+    garantie: { fr: "Garantie", en: "Warranty", ar: "الضمان" },
+  };
+  return m[key.toLowerCase()]?.[lang] || key;
+}
+
 export function sellerTypeLabel(type: string, lang: string): string {
   const m: Record<string, Record<string, string>> = {
     physical_store: { fr: "Boutique physique", en: "Physical store", ar: "متجر فعلي" },
