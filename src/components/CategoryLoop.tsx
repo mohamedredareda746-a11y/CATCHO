@@ -58,16 +58,16 @@ export function CategoryLoop({ items, resultLabel }: { items: LoopItem[]; result
             data-card=""
             aria-hidden={dup || undefined}
             tabIndex={dup ? -1 : undefined}
-            className="relative shrink-0 snap-start w-[74%] sm:w-[42%] lg:w-[calc((100%-4rem)/5)] h-60 sm:h-80 rounded-3xl overflow-hidden bg-sand border border-line shadow-card focus-visible:ring-2 focus-visible:ring-pine"
+            className="relative shrink-0 snap-start w-full sm:w-[46%] lg:w-[calc((100%-4rem)/5)] h-[380px] sm:h-[420px] lg:h-[26rem] rounded-3xl overflow-hidden bg-sand border border-line shadow-card focus-visible:ring-2 focus-visible:ring-pine"
           >
             {it.img ? (
               <SafeImg src={it.img} alt={dup ? "" : it.name} fallback={it.fallback} />
             ) : (
               <span className="absolute inset-0 grid place-items-center text-6xl bg-gradient-to-br from-sand to-pine/15">{it.icon || "✦"}</span>
             )}
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/30 to-transparent p-4 pt-12">
-              <span className="block text-white font-display font-black text-xl leading-tight drop-shadow">{it.name}</span>
-              <span className="block text-xs font-bold text-white/85 mt-0.5">{it.count} · {resultLabel}</span>
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-5 pt-16">
+              <span className="block text-white font-display font-black text-2xl sm:text-3xl leading-tight drop-shadow">{it.name}</span>
+              <span className="block text-sm font-medium text-white/85 mt-1">{it.count} · {resultLabel}</span>
             </span>
           </Link>
         );

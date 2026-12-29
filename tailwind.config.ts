@@ -12,7 +12,7 @@ export default {
         sand: "#F6F1E7",
         clay: "#C96F2E",
         gold: "#D9A441",
-        paper: "#FCFAF5",
+        paper: "#FFFFFF",
         line: "#E7DFCE",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

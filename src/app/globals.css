@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --paper: #FCFAF5;
-  --background: 43 33% 97%;
+  --paper: #FFFFFF;
+  --background: 0 0% 100%;
   --foreground: 160 25% 10%;
   --card: 0 0% 100%;
   --card-foreground: 160 25% 10%;
