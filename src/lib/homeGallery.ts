@@ -3,15 +3,14 @@ import backgrounds from "./imageBackgrounds.json";
 /**
  * Homepage "category wall": 15 big cards laid out 5 per row × 3 rows.
  *
- * Each big card = ONE category title + 4 small cards. A small card is a photo
- * with its text UNDER it (small kicker = brand, big title = product name) — no
- * text is ever drawn on top of a picture.
+ * Each big card = ONE headline + 4 small CATEGORY cards. Every small card stands
+ * for a whole category (not a single product): its name under its picture, and it
+ * links to that category. The picture is a representative photo of the category
+ * (the first product photo of that category, or of one of its sub-categories).
  *
- * Photo choice: the four photos of a card are picked so that they share the same
- * measured background tone (see scripts/analyze-image-bg.mjs), and every tile is
- * tinted with its own picture background colour, so the four pictures inside one
- * big card read as one palette. Categories and photos are never reused between
- * cards.
+ * The four pictures of a card are picked so that they share the same measured
+ * background tone (see scripts/analyze-image-bg.mjs) and each tile is tinted with
+ * its own picture background colour, so the four pictures read as one palette.
  */
 
 export type GalleryTile = {
@@ -110,30 +109,103 @@ export function buildGallery(opts: {
   const usedImg = new Set<string>();
   const usedCat = new Set<string>();
 
-  const addCategory = (c: any) => {
+  const live = (p: any) => !!p.images?.[0];
+
+  /** every photo that can illustrate a category (its own, else one of its sub-categories) */
+  const photosOfCategory = (c: any): string[] => {
+    const own = products.filter((p) => p.categoryId === c.id && live(p)).map((p) => p.images[0]);
+    if (own.length) return own;
+    return subs
+      .filter((k) => k.parentId === c.id)
+      .flatMap((k) => products.filter((p) => p.categoryId === k.id && live(p)).map((p) => p.images[0]));
+  };
+
+  /** the photo of a category closest to `tone` — a category is illustrated, never a product */
+  const imageFor = (c: any, tone: string): string | undefined => {
+    const photos = photosOfCategory(c);
+    if (!photos.length) return undefined;
+    const order = TONE_FALLBACK[tone] || [tone];
+    const withTone = (t: string) => photos.find((img) => BG[img]?.tone === t);
+    for (const t of order) {
+      const hit = withTone(t);
+      if (hit) return hit;
+    }
+    const known = photos.find((img) => BG[img]);
+    return known || photos[0];
+  };
+
+  /** the palette a card aims for = the dominant tone of its own photos */
+  const dominantTone = (c: any): string => {
+    const counts = new Map<string, number>();
+    for (const img of photosOfCategory(c)) {
+      const tone = BG[img]?.tone;
+      if (tone) counts.set(tone, (counts.get(tone) || 0) + 1);
+    }
+    let best = "neutral";
+    let max = 0;
+    for (const [tone, n] of counts) if (n > max) { max = n; best = tone; }
+    return best;
+  };
+
+  /** leaves = the most specific categories, used to fill a card when it has few sub-categories */
+  const leaves = subs.filter((k) => photosOfCategory(k).length > 0);
+
+  /** 4 categories to show in a card: its sub-categories first, then a rotating window of the leaves */
+  const relatedCategories = (c: any, offset: number): any[] => {
+    const own = subs.filter((k) => k.parentId === c.id);
+    const rest = leaves.filter((k) => k.id !== c.id && !own.some((o) => o.id === k.id));
+    const rotated = rest.length ? [...rest.slice(offset % rest.length), ...rest.slice(0, offset % rest.length)] : [];
+    const seen = new Set<string>();
+    const out: any[] = [];
+    for (const k of [...own, ...rotated]) {
+      if (out.length === 4) break;
+      if (seen.has(k.id) || k.id === c.id) continue;
+      seen.add(k.id);
+      if (!photosOfCategory(k).length) continue;
+      out.push(k);
+    }
+    return out;
+  };
+
+  /** the tone that fits the most of the four chosen categories (a card stays one palette) */
+  const sharedTone = (cats: any[], preferred: string): string => {
+    const order = TONE_FALLBACK[preferred] || [preferred];
+    let best = preferred;
+    let bestCount = -1;
+    for (const tone of order) {
+      const count = cats.filter((k) => photosOfCategory(k).some((img) => BG[img]?.tone === tone)).length;
+      if (count > bestCount) { bestCount = count; best = tone; }
+      if (bestCount === cats.length) break;
+    }
+    return best;
+  };
+
+  const addCategory = (c: any, index: number) => {
     if (usedCat.has(c.id)) return;
-    // own products ONLY, so no picture is shown twice across cards
-    const own = products.filter((p) => p.categoryId === c.id && p.images?.[0] && !usedImg.has(p.images[0]));
-    if (own.length < 4) return;
-    const candidates: Candidate[] = own.map((p) => ({
-      id: p.id,
-      img: p.images[0],
-      href: "/product/" + (p.slug || p.id),
-      kicker: String(p.brand || ""),
-      title: short(cleanName(p.name)),
-    }));
-    const picked = pickSameBackgroundTone(candidates, 4);
-    if (picked.length < 4) return;
-    for (const p of picked) usedImg.add(p.img);
+    const related = relatedCategories(c, index);
+    if (related.length < 4) return;
+    const tone = sharedTone(related, dominantTone(c));
+    const tiles: GalleryTile[] = [];
+    for (const k of related) {
+      const img = imageFor(k, tone);
+      if (!img) continue;
+      const { tone: tTone } = bgOf(img);
+      tiles.push({ href: "/shop?category=" + k.id, img, bg: "", tone: tTone, kicker: "", title: String(catName(k.name, lang)).trim() });
+    }
+    if (tiles.length < 4) return;
+    // one background colour for the four pictures of a card
+    const cardBg = bgOf(tiles[0].img).bg;
+    for (const t of tiles) t.bg = cardBg;
     usedCat.add(c.id);
-    groups.push({ id: c.id, slug: String(c.slug || ""), title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles: picked.map(toTile) });
+    groups.push({ id: c.id, slug: String(c.slug || ""), title: catName(c.name, lang), href: "/shop?category=" + c.id, tiles });
   };
 
   // 15 big cards max: one per category (main categories first, then sub-categories)
   const MAX_GROUPS = 15;
+  let index = 0;
   for (const c of [...tops, ...subs]) {
     if (groups.length >= MAX_GROUPS) break;
-    addCategory(c);
+    addCategory(c, index++);
   }
 
   // last card: the local shops themselves (different photos, kept only if a slot is free)
