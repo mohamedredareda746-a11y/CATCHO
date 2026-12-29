@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { ShoppingBag, Star, BadgeCheck, Truck, Check } from "lucide-react";
+import { ShoppingBag, Star, BadgeCheck, Truck } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { madShort, productStock } from "@/lib/logic";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -77,7 +77,7 @@ export function ProductRow({
 
       <div className="min-w-0 flex-1 flex flex-col">
         {merchant && (
-          <Link href={"/store/" + merchant.slug} className="text-[11.5px] font-semibold text-pine hover:underline truncate">
+          <Link href={"/store/" + merchant.slug} className="text-[11px] font-semibold text-ink hover:underline truncate">
             {t.soldBy} {merchant.name}
             {merchant.verificationStatus === "verified" && <BadgeCheck size={12} className="inline-block ms-1 -mt-0.5" aria-label={t.verifiedSeller} />}
           </Link>
@@ -95,7 +95,9 @@ export function ProductRow({
               <span className="text-stone-500">({product.ratingCount})</span>
             </>
           ) : (
-            <span className="text-stone-400">{lang === "ar" ? "لا توجد تقييمات بعد" : lang === "en" ? "No ratings yet" : "Pas encore d'avis"}</span>
+            <span className="inline-flex items-center gap-0.5" aria-label="0 / 5">
+              {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className="text-stone-300" fill="#FFFFFF" strokeWidth={1.5} />)}
+            </span>
           )}
           {product.salesCount > 0 && <span className="text-stone-500">· {product.salesCount}+ {t.boughtRecently}</span>}
         </div>
@@ -126,7 +128,7 @@ export function ProductRow({
         {/* price + discount */}
         <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {off > 0 && <span className="rounded-md bg-clay/10 text-clay text-[12px] font-black px-1.5 py-0.5">-{off}%</span>}
-          <span className="text-xl font-black text-pine">{madShort(product.priceCents)}</span>
+          <span className="text-xl font-black text-ink">{madShort(product.priceCents)}</span>
           {product.compareAtCents && product.compareAtCents > product.priceCents && (
             <span className="text-[12.5px] text-stone-400 line-through">{madShort(product.compareAtCents)}</span>
           )}
@@ -152,9 +154,6 @@ export function ProductRow({
           >
             <ShoppingBag size={15} /> {msg || t.addToCart}
           </button>
-          <Link href={href} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-3 py-2 text-[12.5px] font-bold text-stone-700 hover:bg-sand min-h-[40px]">
-            <Check size={14} className="text-pine" /> {t.viewDetails}
-          </Link>
         </div>
       </div>
     </article>

@@ -24,7 +24,12 @@ export function VerifiedBadge({ merchant, small }: { merchant?: Merchant | null;
   );
 }
 export function Stars({ avg, count }: { avg: number; count: number }) {
-  if (!count) return <span className="text-xs text-stone-400">—</span>;
+  // nobody rated yet: show five empty (white) stars instead of a dash or words
+  if (!count) return (
+    <span className="inline-flex items-center gap-0.5" aria-label="0 / 5">
+      {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className="text-stone-300" fill="#FFFFFF" strokeWidth={1.5} />)}
+    </span>
+  );
   return <span className="inline-flex items-center gap-0.5 text-gold text-xs font-bold"><Star size={13} fill="currentColor" />{avg.toFixed(1)}<span className="text-stone-400 font-normal">({count})</span></span>;
 }
 export function ProductCard({ product, merchant, sponsored, compact }: { product: Product; merchant?: Merchant | null; sponsored?: boolean; compact?: boolean }) {
