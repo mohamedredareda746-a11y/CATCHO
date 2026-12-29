@@ -152,7 +152,11 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
 
   const filtersForm = (
     <form method="GET" action="/shop" className="space-y-3">
-      <input type="hidden" name="sort" value={query.sort} />
+      <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-sort">{t.sort}</label>
+        <select id="f-sort" name="sort" defaultValue={query.sort} className={inputCls + " mt-1"}>
+          <option value="relevance">{t.relevance}</option><option value="newest">{t.newest}</option><option value="best">{t.bestSellers}</option><option value="priceAsc">{t.priceAsc}</option><option value="priceDesc">{t.priceDesc}</option>
+        </select>
+      </div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-q">{t.search}</label><input id="f-q" name="q" defaultValue={searchParams.q || ""} placeholder={t.search} className={inputCls + " mt-1"} /></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-cat">{t.categories}</label><select id="f-cat" name="category" defaultValue={searchParams.category || ""} className={inputCls + " mt-1"}><option value="">{t.allCategories}</option>{r.categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c.name, lang)}</option>)}</select></div>
       <div><label className="text-xs font-bold uppercase text-stone-500" htmlFor="f-brand">{t.brand}</label><select id="f-brand" name="brand" defaultValue={searchParams.brand || ""} className={inputCls + " mt-1"}><option value="">—</option>{r.allBrands.map((b) => <option key={b}>{b}</option>)}</select></div>
@@ -173,22 +177,10 @@ export default async function Shop({ searchParams }: { searchParams: Record<stri
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6">
       <CityCookie city={searchParams.city} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-black">{t.shop}</h1>
-          <p className="text-sm text-stone-500 mt-1"><b className="text-pine">{r.total}</b> {t.results}{searchParams.q ? " · «" + searchParams.q + "»" : ""} · {nearbyCity}</p>
-        </div>
-        <form method="GET" action="/shop" className="flex items-center gap-2">
-          {Object.entries(searchParams).filter(([k]) => k !== "sort" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v || ""} />)}
-          <label className="text-xs font-bold text-stone-500" htmlFor="sort-sel">{t.sort}</label>
-          <select id="sort-sel" name="sort" defaultValue={query.sort} className="rounded-full border border-line bg-white px-3 py-2 text-sm font-semibold min-h-[44px]">
-            <option value="relevance">{t.relevance}</option><option value="newest">{t.newest}</option><option value="best">{t.bestSellers}</option><option value="priceAsc">{t.priceAsc}</option><option value="priceDesc">{t.priceDesc}</option>
-          </select>
-          <button className="rounded-full bg-ink text-white px-4 py-2 text-sm font-bold min-h-[44px]">{t.apply}</button>
-        </form>
-      </div>
+      {/* the shop title/result line/sort bar was removed on request; the heading stays for screen readers */}
+      <h1 className="sr-only">{t.shop}</h1>
 
-      <div className="mt-6 grid lg:grid-cols-[260px_1fr] gap-6 items-start">
+      <div className="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
         {/* Filters: collapsible drawer on mobile, sticky sidebar on desktop */}
         <details className="group rounded-3xl bg-white border border-line shadow-card lg:sticky lg:top-32">
           <summary className="lg:hidden flex items-center gap-2 font-bold px-4 py-3 cursor-pointer list-none min-h-[44px]">
